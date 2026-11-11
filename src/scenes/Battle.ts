@@ -1,4 +1,3 @@
-import { HERO_DETAIL, HERO_DETAIL_W, HERO_DETAIL_H, heroDetailSheet } from '../rendering/heroHighDetail';
 import { prepareNewDexCelebration } from './battle/newDexCelebration';
 import { subjectBurstForGrade, trainedAssignedSkill } from '../core/progression/assignedSkillTraining';
 /** ターン制バトルの Scene。計算は core、文字と操作は DOM、Scene は演出と進行を担当する。 */
@@ -40,9 +39,11 @@ import {
 import { t, tOpt } from '../ui/i18n';
 import { createSpeaker } from '../ui/overlay';
 import { playSfx, prepareBattleSfx } from '../ui/sfx';
-import { BATTLE_POSE, heroKey, heroLook } from '../rendering/characters';
-import { itemIconGrid, itemIconUrl } from '../rendering/itemIcons';
-import { addImage, addSheet } from '../rendering/sheet';
+import { BATTLE_POSE, battleSheet, HERO_H, HERO_W, heroKey, heroLook } from '../rendering/characters';
+import { fineItemIconUrl, itemIconGrid } from '../rendering/itemIcons';
+import { designedMonsterArt } from '../rendering/monsters';
+import { addFineImage, addFineSheet } from '../rendering/sheet';
+import { asFine, FINE } from '../rendering/battle/fine';
 import { Motions, type EnemyStyle, type MotifFx, type SwingKind } from './battle/motions';
 import { toCanvas } from '../rendering/grid';
 import { motifArtGrid } from '../rendering/motifArt';
@@ -55,6 +56,7 @@ import {
   ELEMENT_FX,
   MONSTER_SIZE,
   backdropArt,
+  monsterArt,
   particleArt,
   shadowArt,
   slashSheet,
@@ -82,18 +84,16 @@ import { recruitGiftId } from './battle/recruitFlow';
 import { runBattleQuestion } from './battle/questionFlow';
 import { BattleHudFlow } from './battle/hudFlow';
 import { hasStoryCompanion } from '../core/progression/storyCompanion';
-import { resolveCharacterBodySize } from '../core/content/characterBodySizes';
 import { monsterMenuArtUrl } from '../rendering/menuArt';
-import { monsterBodyImageScale, monsterBodyOrigin, monsterImageScale } from '../rendering/monsterImageScale';
-import { preloadMonsterImages } from './battle/preloadMonsterImages';
 import {
-  createMonsterSprite,
   playMonsterAttack,
   startMonsterIdle,
   stopMonsterAnimation,
 } from './battle/monsterAnimation';
 import { BattleIdleMotion } from './battle/idleMotion';
-import { createHeroBattleSprite, playHeroBattleAnimation } from './battle/heroAnimation';
+import { playHeroBattleAnimation } from './battle/heroAnimation';
+import { BossAura, enemyScaleFor, enemySizeFor } from './battle/bossPresence';
+import { attackStance, registerStanceSource } from './battle/stance';
 import { BATTLE_SCALE as S, battleLayout, type BattleLayout, OFF_RIGHT, READY_STEP } from './battle/layout';
 import { createBattleClouds, createBattleWinds, moveBattleClouds, moveBattleWinds } from './battle/clouds';
 import { attachBattleBgm, finishBattleBgm, withBattleMusicDucked } from './battle/bgm';
@@ -108,13 +108,8 @@ import {
 import { BattleEventAnimator } from './battle/eventAnimator';
 import { resolveBattleLaunchRuleset } from './battle/rulesetSetup';
 import { BattleResumeRuntime, resumeLaunch, runCheckpointedBattleCommand } from './battle/resumeRuntime';
-import {
-  ensureMonsterTexture,
-  monsterBodyGroundY,
-  monsterBodyTargetHeight,
-  monsterFrameVisibleBounds,
-  monsterStageSize,
-} from './battle/monsterStage';
+/** 2 倍の こまかさの テクスチャ（rendering/battle/fine.ts）の 表示倍率 */
+const FS = S / FINE;
 type Sprite = Phaser.GameObjects.Image;
 export class BattleScene extends Phaser.Scene {
   private content!: ContentIndex;
@@ -137,7 +132,9 @@ export class BattleScene extends Phaser.Scene {
   private heroSprite!: Sprite;
   private palSprite: Sprite | null = null;
   private enemySize: number = MONSTER_SIZE.normal;
-  /** 演出位置用。enemySizeとの積が、設定身長から求めた身体表示高になる。 */
+  private enemyFront = 0;
+  private bossAura: BossAura | null = null;
+  /** 敵の絵の倍率。ボス戦だけ一回り大きく（scaleOf） */
   private enemyScale: number = S;
   private enemyDef!: Monster;
   private layout!: BattleLayout;
@@ -233,10 +230,6 @@ export class BattleScene extends Phaser.Scene {
     );
   }
 
-  preload(): void {
-    preloadMonsterImages(this, this.opts.enemyId);
-  }
-
   create(): void {
     this.content = this.registry.get('content') as ContentIndex;
     this.bank = this.registry.get('bank') as QuestionBank;
@@ -272,7 +265,6 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
     this.enemyDef = def;
-    this.layout = battleLayout(this.opts.presentation);
     const c = this.content;
     this.deps = {
       settings: c.settings,
@@ -293,6 +285,7 @@ export class BattleScene extends Phaser.Scene {
     this.mastery = new MasteryStore(this.gs.learning.mastery);
     void prepareBattleSfx(this.gs.settings.seVolume);
     const isBoss = this.opts.isBoss ?? def.isBoss;
+    this.layout = battleLayout(this.opts.presentation, isBoss);
     const ruleset = resolveBattleLaunchRuleset({
       kind: this.opts.kind,
       encounterSource: this.opts.encounterSource,
@@ -363,6 +356,7 @@ export class BattleScene extends Phaser.Scene {
       sh.x = sp.x;
       sh.setVisible(sp.active && sp.alpha > 0.05);
     }
+    this.bossAura?.update(delta);
     moveBattleClouds(this.clouds, this.scale.width, delta);
     moveBattleWinds(this.winds, this.scale.width, delta);
   }
@@ -379,81 +373,82 @@ export class BattleScene extends Phaser.Scene {
           ? ground
           : 'field';
     const bgKey = `bt.bg.${kind}`;
-    addImage(this.textures, bgKey, backdropArt(kind));
-    this.add.image(0, 0, bgKey).setOrigin(0).setScale(S).setDepth(0);
+    addFineImage(this.textures, bgKey, () => backdropArt(kind));
+    this.add.image(0, 0, bgKey).setOrigin(0).setScale(FS).setDepth(0);
     this.clouds = createBattleClouds(this, kind);
     this.winds = createBattleWinds(this, kind);
-    for (const p of ['px', 'star', 'heart'] as const) addImage(this.textures, `bt.fx.${p}`, particleArt(p));
-    addSheet(this.textures, 'bt.fx.slash', slashSheet(), 32, 32);
+    for (const p of ['px', 'star', 'heart'] as const)
+      addFineImage(this.textures, `bt.fx.${p}`, () => particleArt(p));
+    addFineSheet(this.textures, 'bt.fx.slash', slashSheet(), 32, 32);
 
     const def = this.enemyDef;
-    this.enemySize = monsterStageSize(def, this.content, isBoss);
-    const bodySize = resolveCharacterBodySize(def.id);
-    if (!bodySize) throw new Error(`Missing character body size: ${def.id}`);
-    const targetBodyHeight = monsterBodyTargetHeight(bodySize.heightCm, this.layout);
-    const enemyGroundY = monsterBodyGroundY(targetBodyHeight, this.layout);
-    this.enemyScale = targetBodyHeight / this.enemySize;
-    const eKey = ensureMonsterTexture(this.textures, def, this.state.enemy.element, this.enemySize, isBoss);
-    this.enemySprite = createMonsterSprite(this, def.id, this.layout.enemy.x, enemyGroundY, eKey).setDepth(
-      10,
-    );
-    const bodyBounds = monsterFrameVisibleBounds(
-      this.textures,
-      this.enemySprite.texture.key,
-      this.enemySprite.frame.name,
-      this.enemySprite.width,
-      this.enemySprite.height,
-    );
-    const bodyOrigin = monsterBodyOrigin(bodyBounds, this.enemySprite.width, this.enemySprite.height);
-    const imageScale = monsterBodyImageScale(bodyBounds, targetBodyHeight);
-    this.enemySprite
-      .setOrigin(bodyOrigin.x, bodyOrigin.y)
-      .setScale(imageScale)
-      .setData('bodyHeightCm', bodySize.heightCm)
-      .setData('targetBodyHeight', targetBodyHeight)
-      .setData('visibleBodyBounds', bodyBounds);
+    this.enemySize = enemySizeFor(def, this.content, isBoss);
+    this.enemyScale = enemyScaleFor(this.layout, this.enemySize, isBoss);
+    // 主人公が 切りかかる ときに 立つ 場所（大きな ボスほど 手前で 止まる）
+    this.enemyFront = this.layout.enemy.x + Math.max(0, (this.enemySize * this.enemyScale) / 2 - 64);
+    const eKey = this.monsterTexture(def, this.state.enemy.element, this.enemySize, isBoss);
+    this.enemySprite = this.add
+      .image(this.layout.enemy.x, this.layout.enemy.y, eKey)
+      .setOrigin(0.5, 1)
+      .setScale(this.enemyScale / FINE)
+      .setDepth(10);
+    this.bossAura = isBoss ? new BossAura(this, this.enemySprite) : null;
     this.addShadow(
       this.enemySprite,
-      enemyGroundY,
-      Math.max(8, Math.round((bodyBounds.width * imageScale * 0.7) / S)),
+      this.layout.enemy.y,
+      Math.round((this.enemySize * 0.7 * this.enemyScale) / S),
     );
 
     const ap = this.gs.player.appearance;
     const eq = this.gs.player.equipment;
     const hk = heroKey(ap, eq, true);
-    addSheet(this.textures, hk, heroDetailSheet(heroLook(ap, eq), true), HERO_DETAIL_W, HERO_DETAIL_H);
-    this.heroSprite = createHeroBattleSprite(this, this.layout.hero.x, this.layout.hero.y, hk)
+    addFineSheet(this.textures, hk, battleSheet(heroLook(ap, eq)), HERO_W, HERO_H);
+    this.heroSprite = this.add
+      .image(this.layout.hero.x, this.layout.hero.y, hk, BATTLE_POSE.idle)
       .setOrigin(0.5, 1)
-      .setScale(this.layout.hero.scale / HERO_DETAIL)
+      .setScale(this.layout.hero.scale / FINE)
       .setDepth(12);
     this.addShadow(this.heroSprite, this.layout.hero.y, 12);
     this.palSprite = this.makePartnerSprite(this.layout.partner.x);
   }
+
+  /**
+   * 本番の PNG が同じキー（mon.<id>）で読み込まれていればそれを使い、無ければ仮のドット絵を作る
+   * （手描きの絵 art/monsters があればそれ、無ければ属性の形で自動生成）。ボスの第 2 形態などは `<key>.p<番号>`。
+   */
+  private monsterTexture(def: Monster, element: Element, size: number, boss: boolean, suffix = ''): string {
+    const key = `${def.spriteKey}${suffix}`;
+    registerStanceSource(key, def.id, suffix);
+    if (!this.textures.exists(key))
+      this.textures.addCanvas(
+        key,
+        asFine(
+          designedMonsterArt(def.id, suffix) ?? monsterArt(`${def.id}${suffix}`, { element, size, boss }),
+        ),
+      );
+    return key;
+  }
+
   private makePartnerSprite(x: number): Sprite | null {
     const m = this.state.ally.monsters[this.state.ally.activeMonsterIndex];
     const def = m && this.content.monsters.get(m.refId);
     if (!m || !def) return null;
-    const sp = createMonsterSprite(
-      this,
-      def.id,
-      x,
-      this.layout.partner.y,
-      ensureMonsterTexture(this.textures, def, def.element, MONSTER_SIZE.normal, false),
-    )
+    const sp = this.add
+      .image(x, this.layout.partner.y, this.monsterTexture(def, def.element, MONSTER_SIZE.normal, false))
       .setOrigin(0.5, 1)
+      .setScale(this.layout.partner.scale / FINE)
+      // 絵は 右向きで 描いて いるので、右に 立つ 仲間は 左右を 反転して 敵の ほうを むかせる
+      .setFlipX(true)
       .setDepth(11)
       .setAlpha(m.hp > 0 ? 1 : 0.35);
-    sp.setScale(monsterImageScale(sp.width, sp.height, MONSTER_SIZE.normal, this.layout.partner.scale));
-    if (sp.getData('monsterIdle')) sp.setFlipX(true);
-    if (m.hp <= 0) stopMonsterAnimation(sp);
     this.addShadow(sp, this.layout.partner.y, 22);
     return sp;
   }
 
   private addShadow(sp: Sprite, y: number, w: number): void {
     const key = `bt.shadow.${w}`;
-    addImage(this.textures, key, shadowArt(w));
-    this.shadows.set(sp, this.add.image(sp.x, y, key).setScale(S).setAlpha(0.3).setDepth(5));
+    addFineImage(this.textures, key, () => shadowArt(w));
+    this.shadows.set(sp, this.add.image(sp.x, y, key).setScale(FS).setAlpha(0.3).setDepth(5));
   }
 
   private destroySprite(sp: Sprite): void {
@@ -1144,19 +1139,20 @@ export class BattleScene extends Phaser.Scene {
           this.tweens.killTweensOf(sprite);
         },
         monsterTexture: (definition, boss, suffix) =>
-          ensureMonsterTexture(
-            this.textures,
-            definition,
-            this.state.enemy.element,
-            this.enemySize,
-            boss,
-            suffix,
-          ),
+          this.monsterTexture(definition, this.state.enemy.element, this.enemySize, boss, suffix),
       },
       motion: {
         effects: () => this.fx,
         heroAttack: () => this.heroAttack(),
         partnerAttack: (sprite) => this.partnerTackle(sprite),
+        stance: (sprite) => attackStance(this, sprite),
+        bossEnrage: async () => {
+          playSfx('crit');
+          this.cameras.main.flash(360, 255, 58, 26);
+          this.cameras.main.shake(520, 0.016);
+          this.bossAura?.enrage();
+          await this.flash(this.enemySprite, 0xff3a1a, 3);
+        },
         enemyAttack: (sprite) => this.enemyAttack(sprite),
         skill: (actorId, enemySide, sprite, stars, targetId, skill, tier, motif) =>
           this.skillMotion(actorId, enemySide, sprite, stars, targetId, skill, tier, motif),
@@ -1202,8 +1198,8 @@ export class BattleScene extends Phaser.Scene {
   }
   private async heroSlash(): Promise<void> {
     const sp = this.heroSprite;
-    await this.walk(sp, this.layout.enemy.x + 136, 260);
-    playHeroBattleAnimation(sp, 'attack');
+    await this.walk(sp, this.enemyFront + 136, 260);
+    if (!playHeroBattleAnimation(sp, 'attack')) sp.setFrame(BATTLE_POSE.attack);
     playSfx('slash');
     const fx = this.add
       .sprite(
@@ -1212,7 +1208,7 @@ export class BattleScene extends Phaser.Scene {
         'bt.fx.slash',
         0,
       )
-      .setScale(S)
+      .setScale(FS)
       .setDepth(25)
       .setTint(ELEMENT_FX[this.lastElement]);
     for (let f = 0; f < 3; f++) {
@@ -1229,9 +1225,9 @@ export class BattleScene extends Phaser.Scene {
   /** 主人公の「たたかう」（2 回に 1 回）：敵の 前で 高く とびあがって、上から 切りおろす */
   private async heroJumpSlash(): Promise<void> {
     const sp = this.heroSprite;
-    await this.walk(sp, this.layout.enemy.x + 190, 220);
-    playHeroBattleAnimation(sp, 'attack');
-    await this.fx.hopTo(sp, this.layout.enemy.x + 128, this.layout.hero.y, 22 * S, 260);
+    await this.walk(sp, this.enemyFront + 190, 220);
+    if (!playHeroBattleAnimation(sp, 'attack')) sp.setFrame(BATTLE_POSE.attack);
+    await this.fx.hopTo(sp, this.enemyFront + 128, this.layout.hero.y, 22 * S, 260);
     playSfx('slash');
     const fx = this.add
       .sprite(
@@ -1240,7 +1236,7 @@ export class BattleScene extends Phaser.Scene {
         'bt.fx.slash',
         0,
       )
-      .setScale(S)
+      .setScale(FS)
       .setDepth(25)
       .setFlipY(true)
       .setTint(ELEMENT_FX[this.lastElement]);
@@ -1265,9 +1261,9 @@ export class BattleScene extends Phaser.Scene {
   /** 主人公の 二連切り・つき・回転切り：敵の 前まで 走って（つきは ふみこんで）斬る。もどるのは ダメージの演出と同時 */
   private async heroSwing(kind: SwingKind): Promise<void> {
     const sp = this.heroSprite;
-    await this.walk(sp, this.layout.enemy.x + (kind === 'thrust' ? 200 : 136), kind === 'thrust' ? 200 : 260);
-    playHeroBattleAnimation(sp, 'attack');
-    if (kind === 'thrust') await this.fx.hopTo(sp, this.layout.enemy.x + 150, this.layout.hero.y, 2 * S, 100);
+    await this.walk(sp, this.enemyFront + (kind === 'thrust' ? 200 : 136), kind === 'thrust' ? 200 : 260);
+    if (!playHeroBattleAnimation(sp, 'attack')) sp.setFrame(BATTLE_POSE.attack);
+    if (kind === 'thrust') await this.fx.hopTo(sp, this.enemyFront + 150, this.layout.hero.y, 2 * S, 100);
     playSfx('slash');
     if (kind === 'cross') this.time.delayedCall(150, () => playSfx('slash'));
     const at = {
@@ -1289,7 +1285,7 @@ export class BattleScene extends Phaser.Scene {
   private async partnerTackle(sp: Sprite): Promise<void> {
     this.stopBob(sp, this.layout.partner.y);
     playMonsterAttack(sp);
-    await this.fx.hopTo(sp, this.layout.enemy.x + 200, this.layout.partner.y, 16 * S, 260);
+    await this.fx.hopTo(sp, this.enemyFront + 200, this.layout.partner.y, 16 * S, 260);
     void this.fx.hopTo(sp, this.layout.partner.x, this.layout.partner.y, 8 * S, 260).then(() => {
       if (sp.active) this.idleBob(sp, this.layout.partner.y);
     });
@@ -1341,9 +1337,9 @@ export class BattleScene extends Phaser.Scene {
     const item = this.content.items.get(tag);
     const iconKey = `bt.motif.icon.${tag}`;
     const bigKey = `bt.motif.big.${tag}`;
-    if (item) addImage(this.textures, iconKey, toCanvas(itemIconGrid(item)));
+    if (item) addFineImage(this.textures, iconKey, () => toCanvas(itemIconGrid(item)));
     const scene = motifArtGrid(def.area, motif);
-    if (scene) addImage(this.textures, bigKey, toCanvas(scene));
+    if (scene) addFineImage(this.textures, bigKey, () => toCanvas(scene));
     const icon = item ? iconKey : scene ? bigKey : null;
     const big = scene ? bigKey : icon;
     if (!icon || !big) return null;
@@ -1498,7 +1494,7 @@ export class BattleScene extends Phaser.Scene {
       .particles(x, y, texture, {
         speed: { min: 70, max: 240 },
         angle: { min: 0, max: 360 },
-        scale: { start: 3, end: 0.6 },
+        scale: { start: 3 / FINE, end: 0.6 / FINE },
         lifespan: 600,
         tint,
         gravityY,
@@ -1641,8 +1637,8 @@ export class BattleScene extends Phaser.Scene {
         s.enemy.name,
         this.syncGame(),
         this.content,
-        itemIconUrl,
-        monsterMenuArtUrl(this.enemyDef),
+        fineItemIconUrl,
+        monsterMenuArtUrl(this.enemyDef, true),
         forceRecruitOffer,
       );
       this.hud.set({

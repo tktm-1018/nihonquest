@@ -136,7 +136,7 @@ export function buildItemOptions(
         name: item.name,
         count,
         blurb: item.blurb,
-        icon: itemIconUrl(item),
+        icon: itemIconUrl(item, true),
         ...availability,
       },
     ];

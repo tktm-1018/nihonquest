@@ -15,6 +15,8 @@ export interface BattleLayout {
   };
   hero: { x: number; y: number; scale: number };
   partner: { x: number; y: number; scale: number };
+  /** ボス戦の 敵：道の 上の 手前に 立ち、この 高さ（px）まで 大きく する（bossPresence.ts） */
+  boss: { x: number; y: number; maxHeight: number };
 }
 
 const SIDE_LAYOUT: BattleLayout = {
@@ -29,6 +31,7 @@ const SIDE_LAYOUT: BattleLayout = {
   },
   hero: { x: 690, y: 388, scale: BATTLE_SCALE },
   partner: { x: 820, y: 356, scale: BATTLE_SCALE },
+  boss: { x: 260, y: 392, maxHeight: 290 },
 };
 
 /** 敵を奥、味方を手前に置く比較用の試作レイアウト。戦闘ロジックには影響しない。 */
@@ -44,10 +47,13 @@ const DEPTH_LAYOUT: BattleLayout = {
   },
   hero: { x: 676, y: 432, scale: BATTLE_SCALE + 1 },
   partner: { x: 828, y: 404, scale: BATTLE_SCALE + 1 },
+  boss: { x: 280, y: 392, maxHeight: 290 },
 };
 
-export function battleLayout(presentation: BattlePresentation = 'depth'): BattleLayout {
-  return presentation === 'depth' ? DEPTH_LAYOUT : SIDE_LAYOUT;
+/** isBoss の ときは 敵の 立つ 場所を boss の 場所に する */
+export function battleLayout(presentation: BattlePresentation = 'depth', isBoss = false): BattleLayout {
+  const layout = presentation === 'depth' ? DEPTH_LAYOUT : SIDE_LAYOUT;
+  return isBoss ? { ...layout, enemy: { ...layout.enemy, x: layout.boss.x, y: layout.boss.y } } : layout;
 }
 export const READY_STEP = 24;
 export const OFF_RIGHT = 1080;

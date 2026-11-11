@@ -68,7 +68,7 @@ export function SkillList({ s, store }: { s: HudState; store: HudStore }) {
               }
             >
               {/* 教科は色・ピクトだけで示す。狭い技一覧で「さんすう」等の文字を重ねない。 */}
-              <PixelIcon name={`subj-${k.subject}`} scale={2} />
+              <PixelIcon fine name={`subj-${k.subject}`} scale={2} />
               <RubyLabel text={k.name} class="nq-opt-name" />
               {(k.reason || k.cost > 0) && (
                 <span class="nq-opt-side">

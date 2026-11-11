@@ -50,6 +50,10 @@ export interface BattleEventAnimationPort {
     effects(): Motions;
     heroAttack(): Promise<void>;
     partnerAttack(sprite: Sprite): Promise<void>;
+    /** モンスターの こうげき・わざの 前の かまえ（<id>.atk の 絵）。もどす 関数を かえす */
+    stance(sprite: Sprite): Promise<(() => void) | null>;
+    /** ボスが いかって オーラを まとう */
+    bossEnrage(): Promise<void>;
     enemyAttack(sprite: Sprite): Promise<void>;
     skill(
       actorId: string,
@@ -114,6 +118,11 @@ export class BattleEventAnimator {
         const definition = heroTurn ? undefined : p.monsterDefinition(event.actorId);
         p.setLastMotif(definition ? p.motif(definition) : null);
         if (!sprite) return;
+        // モンスターの こうげき・わざは、かまえの 絵（<id>.atk）で 少し ためてから
+        const unstance =
+          !heroTurn && (event.command === 'attack' || event.command === 'skill')
+            ? await p.motion.stance(sprite)
+            : null;
         if (event.command === 'defend') {
           p.audio.play('buff');
           void fx.guardRing(p.sprites.anchor(event.actorId), 0x80c6ff);
@@ -139,6 +148,7 @@ export class BattleEventAnimator {
           else if (sprite === hero) await p.motion.heroAttack();
           else await p.motion.partnerAttack(sprite);
         }
+        unstance?.();
         return;
       }
       case 'damage': {
@@ -321,6 +331,7 @@ export class BattleEventAnimator {
         }
         p.audio.play('run');
         hero.setFlipX(true);
+        p.sprites.partner()?.setFlipX(false);
         await Promise.all(
           [hero, p.sprites.partner()]
             .filter((sprite): sprite is Sprite => !!sprite)
@@ -372,6 +383,9 @@ export class BattleEventAnimator {
         await p.sprites.flash(enemy, 0xffffff, 2);
         return;
       }
+      case 'bossEnrage':
+        await p.motion.bossEnrage();
+        return;
       case 'victory':
         p.setVictory(event);
         return;

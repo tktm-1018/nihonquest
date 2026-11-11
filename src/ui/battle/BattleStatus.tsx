@@ -102,7 +102,7 @@ export function AllyRow({ a, active }: { a: AllyView; active: boolean }) {
     >
       <div class="nq-ally-heading">
         <span class="nq-ally-cur" aria-hidden="true" />
-        <PixelIcon name={a.isHero ? 'hero' : `el-${a.element}`} scale={2} />
+        <PixelIcon fine name={a.isHero ? 'hero' : `el-${a.element}`} scale={2} />
         <RubyLabel text={a.name} class="nq-ally-name" />
         <span class="nq-ally-lv">
           {t('battle.lv')} {a.level}

@@ -1,4 +1,5 @@
 import { aimedBossAttack } from './bossTargeting';
+import { checkEnrage } from './bossRage';
 import type { Element, Skill, Subject } from '../content/schemas';
 import type { Rng } from '../rng';
 import { computeDamage } from './damage';
@@ -186,7 +187,10 @@ export function resolveHit(
       action,
     );
   }
-  if (byAlly && input.defender.hp > 0) checkBossPhase(state.enemy, def, events, action);
+  if (byAlly && input.defender.hp > 0) {
+    checkBossPhase(state.enemy, def, events, action);
+    checkEnrage(state, events, action);
+  }
   else if (!byAlly && input.defender.hp <= 0) allyDown(state, input.defender, def, events, action);
 }
 

@@ -12,7 +12,7 @@ export function ChargeGaugeBars({ gauges }: { gauges: SubjectGaugeView[] }) {
             <span class="nq-charge-bar" data-charge-bar={g.subject}>
               <i class={`nq-subj-${g.subject}`} style={{ height: `${ratio * 100}%` }} />
             </span>
-            <PixelIcon name={`subj-${g.subject}`} scale={1} />
+            <PixelIcon fine name={`subj-${g.subject}`} scale={1} />
           </span>
         );
       })}
