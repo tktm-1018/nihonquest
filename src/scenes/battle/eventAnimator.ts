@@ -13,6 +13,8 @@ type VictoryEvent = Extract<BattleEvent, { t: 'victory' }>;
 
 /** Phaser-backed operations used by BattleEvent presentation. */
 export interface BattleEventAnimationPort {
+  /** モンスター RPG ふう（敵が 右おく・味方が 左てまえの 後ろすがた）か */
+  front(): boolean;
   state(): BattleState;
   layout(): BattleLayout;
   enemyDefinition(): Monster;
@@ -330,12 +332,15 @@ export class BattleEventAnimator {
           return;
         }
         p.audio.play('run');
-        hero.setFlipX(true);
-        p.sprites.partner()?.setFlipX(false);
+        // front（後ろすがた）は その まま 左（画面の 外）へ、サイドビューは うしろを むいて 右へ
+        if (!p.front()) {
+          hero.setFlipX(true);
+          p.sprites.partner()?.setFlipX(false);
+        }
         await Promise.all(
           [hero, p.sprites.partner()]
             .filter((sprite): sprite is Sprite => !!sprite)
-            .map((sprite) => p.sprites.walk(sprite, sprite.x + 420, 450)),
+            .map((sprite) => p.sprites.walk(sprite, sprite.x + (p.front() ? -520 : 420), 450)),
         );
         return;
       case 'ko': {

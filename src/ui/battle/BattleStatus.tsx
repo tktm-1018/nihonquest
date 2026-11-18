@@ -73,7 +73,13 @@ function StatusEffects({ effects }: { effects: StatusEffectView[] }) {
 
 export function EnemyWindow({ e }: { e: EnemyView }) {
   return (
-    <div class="nq-win nq-foe">
+    <div class={`nq-win nq-foe ${e.isBoss ? 'nq-foe-boss' : ''}`}>
+      {e.isBoss && (
+        <span class="nq-boss-tag">
+          <PixelIcon fine name="boss" scale={2} />
+          <RubyLabel text={t('battle.boss')} />
+        </span>
+      )}
       <div class="nq-foe-heading">
         <RubyLabel text={e.name} class="nq-foe-name" />
         <span class="nq-foe-level">
@@ -100,6 +106,7 @@ export function AllyRow({ a, active }: { a: AllyView; active: boolean }) {
     <div
       class={`nq-ally ${a.isHero ? 'nq-ally-hero' : ''} ${active ? 'nq-ally-active' : ''} ${down ? 'nq-ally-down' : ''}`}
     >
+      {/* 1 人 1 行：名前・Lv・（ぼうぎょ）・HP。主人公の 下にだけ 教科ゲージの 行 */}
       <div class="nq-ally-heading">
         <span class="nq-ally-cur" aria-hidden="true" />
         <PixelIcon fine name={a.isHero ? 'hero' : `el-${a.element}`} scale={2} />

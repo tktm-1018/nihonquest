@@ -205,7 +205,7 @@ const battleLaunchBaseSchema = z.object({
   isBoss: z.boolean().optional(),
   devMode: z.boolean().optional(),
   forceRecruitOffer: z.boolean().optional(),
-  presentation: z.enum(['side', 'depth']).optional(),
+  presentation: z.enum(['side', 'depth', 'front']).optional(),
   encounterId: z.string().min(1),
   encounterSource: encounterSourceSchema,
 });
@@ -302,7 +302,7 @@ interface PersistedBattleLaunchBase {
   isBoss?: boolean;
   devMode?: boolean;
   forceRecruitOffer?: boolean;
-  presentation?: 'side' | 'depth';
+  presentation?: 'side' | 'depth' | 'front';
   encounterId: string;
   encounterSource: PersistedEncounterSource;
 }
