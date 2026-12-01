@@ -775,6 +775,8 @@ describe('コマンド', () => {
     const r = act(s, { kind: 'swap', monsterIndex: 1 }, D);
     expect(r.state.companion?.id).toBe('pal2');
     expect(r.events.some((e) => e.t === 'swap' && e.to === 'pal2')).toBe(true);
+    expect(r.events.some((e) => e.t === 'act' && e.side === 'ally')).toBe(false);
+    expect(r.state.enemy.hp).toBe(s.enemy.hp);
   });
 
   it('勝利で経験値・ゴールド・ドロップが返る', async () => {

@@ -438,7 +438,7 @@ export function act(
   const order = initiativeOrder(
     [
       { actor: 'hero', speed: s.ally.hero.stats.spd, priority: commandPriority(command) },
-      ...(companion && companion.hp > 0
+      ...(command.kind !== 'swap' && companion && companion.hp > 0
         ? ([{ actor: 'companion', speed: companion.stats.spd, priority: 0 }] as const)
         : []),
       { actor: 'enemy', speed: s.enemy.stats.spd, priority: 0 },
