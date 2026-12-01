@@ -187,13 +187,14 @@ test('実音源をデコードし、歩行・停止・壁・消音・入口・�
     const state = game.registry.get('game');
     game.registry.set('game', { ...state, settings: { ...state.settings, seVolume: 0.4 } });
     const field = game.scene.getScene('Overworld') as Field;
-    const entrance = [...field.transitions].find(([, tr]) => tr.map.endsWith('-town'))!;
+    // 青森は 町へ ワープせず、通りの お店の とびらから 建物に 入る
+    const entrance = [...field.transitions].find(([, tr]) => tr.map === 'aomori-house-shop')!;
     field.canWarp = true;
     field.arrive(entrance[0] % field.map.width, Math.floor(entrance[0] / field.map.width));
   });
   await expect
     .poll(() => page.evaluate(() => (window.__nq.scene.getScene('Overworld') as Field).mapKey))
-    .toBe('aomori-town');
+    .toBe('aomori-house-shop');
   expect(await page.evaluate(() => window.__fieldPlayed.at(-1)?.name)).toBe('door.mp3');
   await page.evaluate(() => {
     window.__nq.scene.getScene('Overworld').scene.restart({ mapKey: 'aomori-field' });

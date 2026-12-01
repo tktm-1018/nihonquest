@@ -55,6 +55,7 @@ import { DUNGEON_LOOKS, FIELD_LOOKS, TOWN_LOOKS } from './data/mapLooks.js';
 import { applyTownLook } from './maps/townLooks.js';
 import { SPECIAL_THEMES, addApproach, addLake, addPetals } from './maps/dungeonLooks.js';
 import { decorateField, type TiledJson } from './maps/fieldDecor.js';
+import { houseMap } from './maps/houseMaps.js';
 import { components, project } from './terrain/raster.js';
 import type { LandBorderLink } from './terrain/prefectureBorders.js';
 import {
@@ -2659,6 +2660,18 @@ function dungeonMap(prefId: string, eventNames: string[], kind: 'dungeon' | 'sec
   return room.toMap();
 }
 
+/** フィールドの 通りの 建物の 中（FIELD_LOOKS の street が ある 県だけ） */
+async function saveHouses(prefId: string): Promise<void> {
+  const street = FIELD_LOOKS[prefId]?.street;
+  const npcs = TOWN_NPCS.get(prefId) ?? [];
+  for (const role of street?.shops ?? [])
+    await saveMap(
+      `${prefId}-house-${role}.json`,
+      houseMap(prefId, role, npcs.find((n) => n.role === role)?.id ?? `npc_${role}`, TILESET),
+      true,
+    );
+}
+
 const triggers = eventTriggers();
 for (const pref of PREFECTURES) {
   if (only && pref.id !== only) continue;
@@ -2694,11 +2707,13 @@ for (const pref of PREFECTURES) {
     const map = JSON.parse(readFileSync(`${MAPS_DIR}${pref.id}-field.json`, 'utf8')) as TiledJson;
     decorateField(map, look, (ll) => land.tile(ll));
     await saveMap(`${pref.id}-field.json`, map, true);
+    await saveHouses(pref.id);
     continue;
   }
   if (only) {
     if (pref.id !== only) continue;
     if (kinds.includes('field')) await saveMap(`${pref.id}-field.json`, fieldMap(pref, events));
+    if (kinds.includes('field')) await saveHouses(pref.id);
     if (kinds.includes('town')) await saveMap(`${pref.id}-town.json`, townMap(pref.id));
     const inDungeon = (triggers.get(`${pref.id}-dungeon`) ?? []).map((e) => e.name);
     if (kinds.includes('dungeon')) await saveMap(`${pref.id}-dungeon.json`, dungeonMap(pref.id, inDungeon));
@@ -2707,6 +2722,7 @@ for (const pref of PREFECTURES) {
     continue;
   }
   await saveMap(`${pref.id}-field.json`, fieldMap(pref, events));
+  await saveHouses(pref.id);
   await saveMap(`${pref.id}-town.json`, townMap(pref.id));
   const inDungeon = (triggers.get(`${pref.id}-dungeon`) ?? []).map((e) => e.name);
   await saveMap(`${pref.id}-dungeon.json`, dungeonMap(pref.id, inDungeon));

@@ -131,7 +131,7 @@ import { presentTownMenu, type TownMenuAction, type TownMenuViewFactory } from '
 import { openBarberFlow } from './overworld/barberFlow';
 import { commitInnStay } from './overworld/innFlow';
 import * as bagItems from './overworld/bagItems';
-import { areaIdFromMapKey, mapKind, type MapKind } from './overworld/geography';
+import { areaIdFromMapKey, inTownZone, mapKind, type MapKind } from './overworld/geography';
 import { isTransitionLocked, syncTransitionLocks, transitionLock } from './overworld/transitionLock';
 import { mapMusicTrack } from './overworld/music';
 import { attachFieldSounds, playFieldFootstep, playEntranceSound } from './overworld/sounds';
@@ -995,6 +995,11 @@ export class OverworldScene extends Phaser.Scene {
       const i = this.idx(tx + k, ty);
       this.transitions.set(i, { map: target, spawn });
       if (typeof lock === 'string') this.lockedGates.set(i, lock);
+      // 建物の とびら・中の 出口マット：絵は タイルに あるので しるしを 出さない（とびらには お店の 看板）
+      if (prop(obj, 'door')) {
+        addNpcRoleSign(this, String(prop(obj, 'role') ?? ''), prop(obj, 'signX'), prop(obj, 'signY'));
+        continue;
+      }
       const elevation = elevationAt(this.terrainElevation, tx + k, ty);
       const pad = addTransitionMarker(this, {
         kind: this.kind(),
@@ -2376,7 +2381,8 @@ export class OverworldScene extends Phaser.Scene {
       },
       rng: this.rng,
       heroLevel: this.heroLevel(),
-      suppressed,
+      // フィールドの 町の 通り（townZone）は モンスターが 出ない
+      suppressed: suppressed || inTownZone(this.map.properties, x, y),
     });
     this.encounterPolicyState = result.state;
     if (result.battle) this.startBattle(result.battle);

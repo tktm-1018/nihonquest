@@ -102,8 +102,22 @@ export function dexRegionOf(areaId: string): (typeof DEX_REGIONS)[number] {
 
 export type MapKind = 'field' | 'town' | 'dungeon' | 'secret' | 'enclave';
 
+/** フィールドの 通りの 建物の 中（<県>-house-<お店>。scripts/maps/houseMaps.ts） */
+export const isHouseMap = (key: string): boolean => /-house-[a-z]+$/.test(key);
+
+/** フィールドの 町の 通り（マップの townZone。scripts/maps/fieldStreet.ts）の 中か。通りは モンスターが 出ない */
+export function inTownZone(properties: unknown, x: number, y: number): boolean {
+  const raw = Array.isArray(properties)
+    ? (properties as { name?: string; value?: unknown }[]).find((p) => p.name === 'townZone')?.value
+    : undefined;
+  if (typeof raw !== 'string') return false;
+  const [x0 = 0, y0 = 0, x1 = -1, y1 = -1] = JSON.parse(raw) as number[];
+  return x >= x0 && x <= x1 && y >= y0 && y <= y1;
+}
+
 export function mapKind(key: string): MapKind {
-  if (key.endsWith('-town')) return 'town';
+  // 建物の 中は 町と おなじ あつかい（町の 音楽・足音・モンスターが 出ない）
+  if (key.endsWith('-town') || isHouseMap(key)) return 'town';
   if (key.endsWith('-dungeon')) return 'dungeon';
   if (key.endsWith('-secret')) return 'secret';
   if (key.endsWith('-enclave')) return 'enclave';

@@ -445,7 +445,9 @@ describe('全国の地域進行マップ', () => {
     expect(toDungeon, `${id}: to_dungeon`).toBeDefined();
     if (id !== 'aomori')
       expect(prop(toDungeon!, 'lock'), `${id}: 全地域ボス撃破前のダンジョン封鎖`).toBe('regionBosses');
-    for (const name of ['spawn', 'to_town', 'from_town']) {
+    // 通りの 町（scripts/maps/fieldStreet.ts。青森）は 町への 入口の かわりに 道ぞいの お店の とびら
+    const street = map.properties?.some((p) => p.name === 'townStreet');
+    for (const name of ['spawn', street ? 'door_shop' : 'to_town', 'from_town']) {
       const object = objectsOf(map).find((candidate) => candidate.name === name);
       expect(object, `${id}: ${name}`).toBeDefined();
       expect(regionAt(map, grid, tileIndex(map, object!)), `${id}: ${name} の地域`).toBe(startRegions[0]?.id);

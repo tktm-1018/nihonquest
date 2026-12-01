@@ -1,0 +1,84 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import type { TiledJson } from '../../scripts/maps/fieldDecor';
+import { inTownZone, isHouseMap, mapKind } from '../../src/scenes/overworld/geography';
+
+const MAPS = new URL('../../maps/', import.meta.url);
+const load = (key: string) => JSON.parse(readFileSync(new URL(`${key}.json`, MAPS), 'utf8')) as TiledJson;
+const layer = (m: TiledJson, name: string) => m.layers.find((l) => l.name === name);
+const objects = (m: TiledJson) => layer(m, 'objects')!.objects!;
+const prop = (o: { properties?: { name: string; value: unknown }[] }, name: string) =>
+  o.properties?.find((p) => p.name === name)?.value;
+const tileOf = (o: { x: number; y: number }): [number, number] => [o.x / 16, o.y / 16];
+const SHOPS = ['shop', 'inn', 'smith', 'dex', 'arena', 'barber'];
+
+/** start から 歩いて 行ける マス（collision と 人・物の マスは 通れない） */
+function reachable(m: TiledJson, start: [number, number]): Set<number> {
+  const w = m.width;
+  const col = layer(m, 'collision')!.data!;
+  const stand = new Set(
+    objects(m)
+      .filter((o) => ['npc', 'regionBoss', 'signpost', 'structure', 'landmark'].includes(o.type))
+      .map((o) => (o.y / 16) * w + o.x / 16),
+  );
+  const seen = new Set([start[1] * w + start[0]]);
+  const queue = [...seen];
+  for (let q = 0; q < queue.length; q++) {
+    const i = queue[q]!;
+    const x = i % w;
+    for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) {
+      if (j < 0 || j >= col.length || seen.has(j) || col[j] || stand.has(j)) continue;
+      seen.add(j);
+      queue.push(j);
+    }
+  }
+  return seen;
+}
+
+describe('青森の 町の 通り（フィールドの 道ぞいの 建物に 入る）', () => {
+  const field = load('aomori-field');
+  const w = field.width;
+
+  it('町へ ワープする 入口は なく、6 けんの 建物の とびらに 最初の 場所から 歩いて 行ける', () => {
+    expect(objects(field).some((o) => o.name === 'to_town')).toBe(false);
+    const spawn = objects(field).find((o) => o.name === 'spawn')!;
+    const walk = reachable(field, tileOf(spawn));
+    for (const role of SHOPS) {
+      const door = objects(field).find((o) => o.name === `door_${role}`)!;
+      expect(door, role).toBeDefined();
+      expect(prop(door, 'targetMap')).toBe(`aomori-house-${role}`);
+      const [x, y] = tileOf(door);
+      expect(walk.has(y * w + x), `${role} の とびら`).toBe(true);
+      expect(objects(field).some((o) => o.name === `door_${role}_out` && o.type === 'spawn')).toBe(true);
+      // 通りの 中は モンスターが 出ない
+      expect(inTownZone(field.properties, x, y)).toBe(true);
+    }
+  });
+
+  it('建物の 中：お店の 人が カウンターの おくに いて、出口の マットから もとの とびらの 前に もどる', () => {
+    for (const role of SHOPS) {
+      const key = `aomori-house-${role}`;
+      expect(existsSync(new URL(`${key}.json`, MAPS)), key).toBe(true);
+      const m = load(key);
+      const keeper = objects(m).find((o) => o.type === 'npc')!;
+      expect(prop(keeper, 'role')).toBe(role);
+      const exit = objects(m).find((o) => o.type === 'transition')!;
+      expect(prop(exit, 'targetMap')).toBe('aomori-field');
+      expect(prop(exit, 'targetSpawn')).toBe(`door_${role}_out`);
+      const spawn = objects(m).find((o) => o.name === 'from_field')!;
+      const walk = reachable(m, tileOf(spawn));
+      const [ex, ey] = tileOf(exit);
+      expect(walk.has(ey * m.width + ex), `${role} の 出口`).toBe(true);
+      // お店の 人の 前（2 マス 下）まで 行ける（カウンターごしに はなす）
+      const [kx, ky] = tileOf(keeper);
+      expect(walk.has((ky + 2) * m.width + kx), `${role} の カウンターの 前`).toBe(true);
+    }
+  });
+
+  it('建物の 中は 町と おなじ あつかい', () => {
+    expect(isHouseMap('aomori-house-shop')).toBe(true);
+    expect(isHouseMap('aomori-town')).toBe(false);
+    expect(mapKind('aomori-house-inn')).toBe('town');
+    expect(mapKind('aomori-field')).toBe('field');
+  });
+});

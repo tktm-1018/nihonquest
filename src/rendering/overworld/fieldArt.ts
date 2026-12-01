@@ -11,6 +11,7 @@ import { NQ } from '../palette';
 import { addImage, addSheet } from '../sheet';
 import { drawDungeonTiles } from './dungeonTiles';
 import { drawSpecialTiles } from './specialTiles';
+import { drawHouseTiles } from './houseTiles';
 import { drawTownTiles } from './townTiles';
 
 export const WARP_SIZE = 32;
@@ -588,6 +589,8 @@ function tilesetCanvas(): HTMLCanvasElement {
   drawDungeonTiles({ tile, block });
   // 321〜 は 県ごとの 特別な 町・ダンジョン・フィールドの かざり（specialTiles.ts）
   drawSpecialTiles({ tile, block });
+  // 270〜279 は 建物の 中（houseTiles.ts）
+  drawHouseTiles({ tile, block });
 
   // ───── フィールドの 地面の 性質（147〜158。src/core/world/ground.ts。159・160 は空き） ─────
   /** 丸い 木（w×w の かんむり。左上が 日なた、右下が かげ。下に みき） */

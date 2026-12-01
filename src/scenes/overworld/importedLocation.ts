@@ -188,12 +188,17 @@ export function isImportedLocationValid(
   if (!area || area.island !== progress.currentIsland) return false;
   if (
     progress.lastInn &&
-    ![...areas.values()].some((candidate) => candidate.mapKeys?.town === progress.lastInn?.map)
+    ![...areas.values()].some(
+      (candidate) =>
+        candidate.mapKeys?.town === progress.lastInn?.map ||
+        progress.lastInn?.map.startsWith(`${candidate.id}-house-`),
+    )
   )
     return false;
 
   const areaMaps = area.mapKeys ? Object.values(area.mapKeys) : [];
   if (areaMaps.includes(progress.currentMap)) return true;
+  if (progress.currentMap.startsWith(`${area.id}-house-`)) return true;
   if (area.secret && progress.currentMap === `${area.id}-secret`) return true;
   if (enclaves.some((enclave) => enclave.prefId === area.id && enclave.enclaveId === progress.currentMap))
     return true;

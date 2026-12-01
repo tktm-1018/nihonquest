@@ -27,6 +27,7 @@ import { t } from '../../ui/i18n';
 import { playSfx } from '../../ui/sfx';
 import { monsterMenuArtUrl } from '../../rendering/menuArt';
 import { askOpeningHeroName, presentCutscene } from './cutsceneFlow';
+import { areaIdFromMapKey, isHouseMap } from './geography';
 import {
   companionChoiceLines,
   companionJoinedLines,
@@ -335,7 +336,8 @@ export function mapArrivalStory(mapKey: string, game: GameState, now = Date.now(
     state.updatedAt = now;
     return { state, lines: kyushuOkinawaChapterArrivalLines(game), presentation: 'chapter' };
   }
-  const townArea = TOWN_STORIES[mapKey];
+  // フィールドの 通りの 町（青森）は、はじめて 建物に 入った ときに 町の お話
+  const townArea = TOWN_STORIES[isHouseMap(mapKey) ? `${areaIdFromMapKey(mapKey)}-town` : mapKey];
   if (townArea && !game.progress.counters[townStoryCounter(townArea)]) {
     const state = structuredClone(game);
     state.progress.counters[townStoryCounter(townArea)] = 1;

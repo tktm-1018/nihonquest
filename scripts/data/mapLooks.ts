@@ -92,6 +92,14 @@ export interface GeoName {
   radius: number;
 }
 
+/** フィールドの 町の 通り（scripts/maps/fieldStreet.ts）。町へ ワープせず、道ぞいの 建物に 入る */
+export interface StreetLook {
+  /** 建物に 入る お店（町の 入口に 近い じゅん） */
+  shops: string[];
+  /** 通りに 立つ 町の 人（name は content の npc id か npc_talk_N） */
+  folks: { name: string; role: string }[];
+}
+
 export interface FieldLook {
   /** さかいの 山なみを 自然に（森・岩・雪の 山を まぜ、すそに 岩と しげみ）・果樹園の 木を ばらばらに */
   natural: boolean;
@@ -103,6 +111,7 @@ export interface FieldLook {
   compass: boolean;
   spots: DecorSpot[];
   geoNames: GeoName[];
+  street?: StreetLook;
 }
 
 export const FIELD_LOOKS: Record<string, FieldLook> = {
@@ -112,6 +121,15 @@ export const FIELD_LOOKS: Record<string, FieldLook> = {
     signposts: true,
     compass: true,
     spots: [{ kind: 'horse', at: [141.455, 41.425], count: 3 }],
+    street: {
+      shops: ['shop', 'inn', 'smith', 'dex', 'arena', 'barber'],
+      folks: [
+        { name: 'npc-aomori-board', role: 'board' },
+        { name: 'npc-aomori-haru', role: 'talk' },
+        { name: 'npc_talk_2', role: 'talk' },
+        { name: 'npc_talk_3', role: 'talk' },
+      ],
+    },
     geoNames: [
       { name: '岩木山[いわきさん]', kind: 'mountain', at: [140.303, 40.656], radius: 7 },
       { name: '八甲田山[はっこうださん]', kind: 'mountain', at: [140.877, 40.659], radius: 7 },

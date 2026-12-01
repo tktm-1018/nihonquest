@@ -10,6 +10,7 @@
 import { SP } from '../../src/shared/specialTiles.js';
 import type { FieldLook } from '../data/mapLooks.js';
 import type { LonLat } from '../data/geo.js';
+import { addStreet, isStreetObject } from './fieldStreet.js';
 
 interface Prop {
   name: string;
@@ -64,6 +65,16 @@ const OWN_PROPS = ['mapLook', 'compass', 'geoNames', 'decorBlocked', 'ridgeWiden
 /** エリアの さかいの 山なみ（scaffold-maps.ts の TILE.W） */
 const RIDGE = 159;
 
+/** マップの 県 id（入口の 行き先 <県>-dungeon などから） */
+const prefIdOf = (map: TiledJson): string => {
+  const objects = map.layers.find((l) => l.name === 'objects')?.objects ?? [];
+  for (const o of objects) {
+    const t = o.properties?.find((p) => p.name === 'targetMap')?.value;
+    if (typeof t === 'string' && t.includes('-')) return t.split('-')[0]!;
+  }
+  return '';
+};
+
 /** 場所で きまる 0〜1 の 数（同じ マップは いつも 同じ かざり） */
 const rand = (x: number, y: number, salt: number) =>
   ((Math.imul(x * 7919 + salt * 104729, 73856093) ^ Math.imul(y * 6271 + salt, 19349663)) >>> 0) / 2 ** 32;
@@ -90,7 +101,7 @@ export function decorateField(
   // 番号は 前と 同じに する（何回 足しなおしても ファイルが かわらない）
   const oldDecorId = layer('decor')?.id;
   map.layers = map.layers.filter((l) => l.name !== 'decor');
-  objectLayer.objects = (objectLayer.objects ?? []).filter((o) => o.type !== 'signpost');
+  objectLayer.objects = (objectLayer.objects ?? []).filter((o) => o.type !== 'signpost' && !isStreetObject(o));
   const objects = objectLayer.objects;
   map.nextobjectid = Math.max(0, ...objects.map((o) => o.id)) + 1;
 
@@ -121,6 +132,13 @@ export function decorateField(
     col[i] = BLOCK;
     blocked.push(i);
   };
+
+  // ───── 町の 通り（建物・道・町の 人。山なみ・道しるべ・かざりより 先に 場所を とる） ─────
+  if (look.street) {
+    const grid = regionGrid(map);
+    const regionAt = (x: number, y: number) => grid?.rows[y]?.[x] ?? '';
+    addStreet({ map, bg, col, decor, objects, regionAt }, prefIdOf(map), look.street);
+  }
 
   // ───── さかいの 山なみを ぎざぎざに（となりの マスを ところどころ 山に。エリアの 中が 切れる マスは さける） ─────
   const ridgeWidened = look.natural ? widenRidges(map, bg, col, near) : [];
@@ -308,8 +326,15 @@ function signposts(
   const n = w * h;
   const cellOf = (o: TiledObject) => Math.floor(o.y / 16) * w + Math.floor(o.x / 16);
   const xy = (i: number): [number, number] => [i % w, Math.floor(i / w)];
-  const town = objects.find((o) => o.name === 'to_town');
-  if (!town) return [];
+  // 町：町への 入口（to_town）。通りの 町（fieldStreet.ts）は その もとの 場所
+  const gate = objects.find((o) => o.name === 'to_town');
+  const street = map.properties?.find((p) => p.name === 'townStreet')?.value;
+  const [tx, ty] = gate
+    ? [Math.floor(gate.x / 16), Math.floor(gate.y / 16)]
+    : typeof street === 'string'
+      ? (JSON.parse(street) as { town: [number, number] }).town
+      : [-1, -1];
+  if (tx < 0) return [];
   const targets = new Map<number, Omit<SignWay, 'd'> & { between?: string[] }>();
   for (const o of objects) {
     const target = o.properties?.find((p) => p.name === 'targetMap')?.value;
@@ -331,7 +356,7 @@ function signposts(
     const x = i % w;
     return [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w].filter((j) => j >= 0 && j < n);
   };
-  const root = cellOf(town);
+  const root = ty * w + tx;
   const parent = new Int32Array(n).fill(-2);
   const dist = new Int32Array(n).fill(-1);
   parent[root] = -1;
