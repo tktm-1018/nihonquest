@@ -347,6 +347,25 @@ describe('マップ', () => {
     );
   });
 
+  it('青森の町の中央広場に見えない当たり判定がない', () => {
+    const aomori = maps.get('aomori-town')!;
+    const background = aomori.layers.find((layer) => layer.name === 'background')!.data!;
+    const collision = aomori.layers.find((layer) => layer.name === 'collision')!.data!;
+    const decor = aomori.layers.find((layer) => layer.name === 'decor')!.data!;
+    const at = (x: number, y: number) => y * aomori.width + x;
+
+    for (const [x, y] of [
+      [25, 13],
+      [26, 13],
+      [25, 14],
+      [26, 14],
+    ]) {
+      expect(background[at(x, y)]).toBe(5);
+      expect(decor[at(x, y)]).toBe(0);
+      expect(collision[at(x, y)]).not.toBe(3);
+    }
+  });
+
   it('青森の横道は段丘の高さ判定で通行不能にならない', () => {
     const aomori = maps.get('aomori-field')!;
     const background = aomori.layers.find((layer) => layer.name === 'background')!.data!;
