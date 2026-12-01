@@ -4,13 +4,15 @@ import { createField3dCamera, projectField3dPoint } from '../../src/rendering/ov
 describe('field 3D projection', () => {
   const camera = createField3dCamera({ targetX: 0, targetZ: 0, viewportHeight: 180 });
 
-  it('makes an equally wide road segment narrower in the distance', () => {
+  it('keeps an equally wide road segment the same width near and far (no perspective)', () => {
     const nearLeft = projectField3dPoint({ x: -8, height: 0, z: 80 }, camera);
     const nearRight = projectField3dPoint({ x: 8, height: 0, z: 80 }, camera);
     const farLeft = projectField3dPoint({ x: -8, height: 0, z: -80 }, camera);
     const farRight = projectField3dPoint({ x: 8, height: 0, z: -80 }, camera);
 
-    expect(farRight.x - farLeft.x).toBeLessThan(nearRight.x - nearLeft.x);
+    // 上下に 動いても 地面・建物の 大きさが かわらない（平行投影）
+    expect(farRight.x - farLeft.x).toBe(nearRight.x - nearLeft.x);
+    expect(nearRight.y - farRight.y).toBe(160);
   });
 
   it('projects raised ground above flat ground at the same map position', () => {

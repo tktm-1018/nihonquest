@@ -38,7 +38,12 @@ export function createField3dCamera(input: {
   };
 }
 
-/** Fixed pitched perspective camera matching the field camera used by the reference game. */
+/**
+ * 見下ろしの カメラ（平行投影）。2026-12-01「上下に 動くと 建物の 大きさが かわる」と 言われ、遠近法を やめた：
+ * 地面は 2 次元と 同じ 1 対 1（遠くても 近くても 同じ 大きさ）、高さは その ぶん 上へ ずらす
+ * （2 次元の 段ずらし projectedWorldY と 同じ）。崖の 面・立てた 建物・影で 立体に 見せる。
+ * depth は 手前ほど 小さい 値（ならびかえ 用）、scale は いつも 1
+ */
 export function projectField3dPoint(
   point: Field3dPoint,
   camera: Field3dCamera,
@@ -46,12 +51,9 @@ export function projectField3dPoint(
 ): ProjectedFieldPoint {
   const dx = point.x - camera.targetX;
   const dz = point.z - camera.targetZ;
-  const depth = camera.focalLength - point.height * camera.sinPitch - dz * camera.cosPitch;
-  const safeDepth = Math.max(1, depth);
-  const scale = camera.focalLength / safeDepth;
-  result.x = dx * scale;
-  result.y = (dz * camera.sinPitch - point.height * camera.cosPitch) * scale;
-  result.depth = depth;
-  result.scale = scale;
+  result.x = dx;
+  result.y = dz - point.height;
+  result.depth = camera.focalLength - point.height * camera.sinPitch - dz * camera.cosPitch;
+  result.scale = 1;
   return result;
 }
