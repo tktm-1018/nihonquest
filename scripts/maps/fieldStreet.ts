@@ -58,7 +58,10 @@ const FILLERS: FillerKind[] = [
 /** 建物の かべぎわに 置く かざりの じゅん */
 const SMALL_PROPS: PropKind[] = ['flowerbed', 'tree', 'vending', 'bench', 'flowerbed', 'tree', 'bench', 'flowerbed'];
 const MAX_LAMPS = 6;
-const PLAN_VERSION = 2;
+/** 3：2026-12-02「町が せまくて 動きにくい」→ 建物の あいだを 2 マス あける */
+const PLAN_VERSION = 3;
+/** 建物の まわりに あける マス数（となりの 建物とは この 2 ばい いじょう はなれる ことも ある） */
+const GAP = 2;
 
 interface Placed {
   kind: StreetKind;
@@ -232,11 +235,11 @@ function planStreet(ctx: StreetCtx, town: [number, number], look: StreetLook): S
     const i = at(x, y);
     return !taken.has(i) && col[i] !== BLOCK && (ground(i) || isRoad(i));
   };
-  /** 建物が 建てられて、まわり 1 マスが 歩ける（道でも よい。となりの 建物と 1 マス あけて ならべる） */
+  /** 建物が 建てられて、まわり GAP マスが 歩ける（道でも よい。となりの 建物と GAP マス あけて ならべる） */
   const fits = (kind: StreetKind, bx: number, by: number) => {
     const { w: bw, h: bh } = STREET_SPECS[kind];
-    for (let y = by - 1; y <= by + bh; y++)
-      for (let x = bx - 1; x <= bx + bw; x++) {
+    for (let y = by - GAP; y < by + bh + GAP; y++)
+      for (let x = bx - GAP; x < bx + bw + GAP; x++) {
         const inner = x >= bx && x < bx + bw && y >= by && y < by + bh;
         if (!(inner ? buildable(x, y) : walk(x, y) && regionAt(x, y) === home)) return false;
       }
@@ -409,7 +412,8 @@ function planStreet(ctx: StreetCtx, town: [number, number], look: StreetLook): S
   for (let y = y0; y <= y1 && lamps.length < MAX_LAMPS; y++)
     for (let x = x0; x <= x1 && lamps.length < MAX_LAMPS; x++) {
       if (!nearRoad(x, y) || lamps.some((l) => Math.abs((l % w) - x) + Math.abs(Math.floor(l / w) - y) < 6)) continue;
-      if (!buildable(x, y)) continue;
+      // 通り道を せまく しない（まわり 8 マスが ぜんぶ 歩ける 所だけ）
+      if (!buildable(x, y) || !roomyAt(x, y)) continue;
       if (tryPlaceSmall('lamp', x, y)) lamps.push(at(x, y));
     }
   // かべぎわの かざり（建物の 横・うしろ。3 マス いじょう はなす）
@@ -423,12 +427,19 @@ function planStreet(ctx: StreetCtx, town: [number, number], look: StreetLook): S
     for (let y = b.y; y < b.y + bh; y++) side.push([b.x - 1, y], [b.x + bw, y]);
     for (const [x, y] of side) {
       if (k >= SMALL_PROPS.length) break;
-      if (near(x, y) || !buildable(x, y)) continue;
+      // かべの そとがわ 2 マスも あいている 所だけ（置いても 通り道が 2 マス のこる）
+      const out = x < b.x ? -1 : 1;
+      if (near(x, y) || !buildable(x, y) || !walk(x + out, y) || !walk(x + out * 2, y)) continue;
       if (tryPlaceSmall(SMALL_PROPS[k]!, x, y)) {
         k++;
         break;
       }
     }
+  }
+  function roomyAt(x: number, y: number): boolean {
+    for (let dy = -1; dy <= 1; dy++)
+      for (let dx = -1; dx <= 1; dx++) if ((dx || dy) && !walk(x + dx, y + dy)) return false;
+    return true;
   }
   function tryPlaceSmall(kind: PropKind, x: number, y: number): boolean {
     const i = at(x, y);
