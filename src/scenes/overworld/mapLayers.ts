@@ -13,7 +13,7 @@ export function createMapLayers(
   mapKey: string,
   kind: MapKind,
   tileSize: number,
-  view: FieldView = '2.5d',
+  view: FieldView = '2d',
 ): PresentedMap | null {
   // タイルは こまかい 絵（1 マス FINE × 16 ドット）。レイヤーを 1 / FINE に ちぢめて しく（座標は 16 ドットの マスの まま）
   fineTilemapData(scene.cache.tilemap, mapKey, FINE);

@@ -495,7 +495,7 @@ export class OverworldScene extends Phaser.Scene {
     // フィールドの 見え方（設定。?view=2d で ためせる）
     const viewParam = new URLSearchParams(window.location.search).get('view');
     const fieldView =
-      viewParam === '2d' || viewParam === '2.5d' ? viewParam : (this.gs()?.settings.fieldView ?? '2.5d');
+      viewParam === '2d' || viewParam === '2.5d' ? viewParam : (this.gs()?.settings.fieldView ?? '2d');
     const presentedMap = createMapLayers(this, this.mapKey, this.kind(), TILE, fieldView);
     if (!presentedMap) return;
     [this.map, this.terrainElevation, this.colLayer] = presentedMap;

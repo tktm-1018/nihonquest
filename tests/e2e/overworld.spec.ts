@@ -57,8 +57,8 @@ interface TeleportDestination {
   devAll?: boolean;
 }
 
-async function startField(page: Page): Promise<void> {
-  await page.goto('/');
+async function startField(page: Page, query = ''): Promise<void> {
+  await page.goto(`/${query}`);
   await expect(page.getByRole('menuitem', { name: /はじめから/ })).toBeVisible({ timeout: 30_000 });
   await page.getByRole('menuitem', { name: /はじめから/ }).click();
   await page.getByRole('button', { name: /スロット 1/ }).click();
@@ -214,7 +214,8 @@ async function skipArrivalStory(page: Page): Promise<void> {
 
 test('青森の石段と横道を一段ずつ昇降し、段丘を実地形3Dで描く', async ({ page }) => {
   test.setTimeout(90_000);
-  await startField(page);
+  // 2.5 次元（立体の 地面）を えらんで ためす（ふだんは 2 次元）
+  await startField(page, '?view=2.5d');
   // 段丘は 弘前エリアへ うつした（scripts/maps/terraces.ts）。台地の 左上から 階段と 東の 坂を もとめる
   const [x0, y0] = objectTile('aomori-field', 'orchard_terrace');
   const sx = x0 + 8;

@@ -6,7 +6,8 @@ test('field terrain and billboards stay projected across camera movement', async
   test.setTimeout(60_000);
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.goto('/?resetSaves=1');
+  // 2.5 次元（立体の 地面）を えらんで ためす（ふだんは 2 次元）
+  await page.goto('/?resetSaves=1&view=2.5d');
   await page.getByRole('menuitem', { name: /はじめから/ }).click();
   await page.getByRole('button', { name: /スロット 1/ }).click();
   await completeNewGameSetup(page, 'テスト');

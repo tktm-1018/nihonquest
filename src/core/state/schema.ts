@@ -173,7 +173,7 @@ export const gameStateSchema = z.object({
     timeLimitScale: z.number().positive().default(1),
     practiceUnlimitedTime: z.boolean().optional(),
     movementControl: z.enum(['stick', 'dpad']).optional(),
-    /** フィールドの 見え方（2026-12-01：2.5 次元と 2 次元を えらべる。ないときは 2.5 次元） */
+    /** フィールドの 見え方（2.5 次元と 2 次元を えらべる。ないときは 2 次元：2026-12-02 に 2 次元を 基本に もどした） */
     fieldView: z.enum(['2.5d', '2d']).optional(),
     touchLayout: z
       .object({

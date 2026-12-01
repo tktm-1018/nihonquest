@@ -112,7 +112,7 @@ export function SettingsOverlay({
               <RubyLabel text={t('parent.fieldView')} />
               <select
                 aria-label={displayText(t('parent.fieldView'))}
-                value={game.settings.fieldView ?? '2.5d'}
+                value={game.settings.fieldView ?? '2d'}
                 onChange={(event) =>
                   onChange({ fieldView: event.currentTarget.value as Settings['fieldView'] })
                 }

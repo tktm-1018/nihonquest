@@ -63,7 +63,7 @@ export function addOverworldViewLayer(
     height: map.height,
     tiles: Array<number>(map.width * map.height).fill(0),
   },
-  fieldView: FieldView = '2.5d',
+  fieldView: FieldView = '2d',
 ): 'mesh' | 'flat' | false {
   buildViewTexture(scene);
   buildEntranceIcons(scene);
