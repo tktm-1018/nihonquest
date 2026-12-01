@@ -492,7 +492,11 @@ export class OverworldScene extends Phaser.Scene {
       if (!hadFieldFlow) this.cleanupTransientUi();
     });
 
-    const presentedMap = createMapLayers(this, this.mapKey, this.kind(), TILE);
+    // フィールドの 見え方（設定。?view=2d で ためせる）
+    const viewParam = new URLSearchParams(window.location.search).get('view');
+    const fieldView =
+      viewParam === '2d' || viewParam === '2.5d' ? viewParam : (this.gs()?.settings.fieldView ?? '2.5d');
+    const presentedMap = createMapLayers(this, this.mapKey, this.kind(), TILE, fieldView);
     if (!presentedMap) return;
     [this.map, this.terrainElevation, this.colLayer] = presentedMap;
     this.mapLook = readMapLook(this.map.properties);
@@ -2680,7 +2684,16 @@ export class OverworldScene extends Phaser.Scene {
             this.busy = false;
             this.openBag(undefined, null, undefined, true);
           },
-          onSettings: () => showSettings(root, this, () => draw(tab)),
+          onSettings: () => {
+            const view = this.gs()?.settings.fieldView;
+            showSettings(root, this, () => {
+              // フィールドの 見え方を かえたら、いまの 場所で マップを 作りなおす
+              if (this.gs()?.settings.fieldView === view) return draw(tab);
+              close();
+              const [x, y] = this.playerTile();
+              this.switchMap({ targetMap: this.mapKey, tile: [x, y], exactSpawn: true, reason: 'script' });
+            });
+          },
           onSkills: () => showHeroSkillEditor(root, c, this, () => draw(tab)),
           onAct: (key: string) => draw(tab, key, this.menuAct(tab, key)),
           onRoadmapSelect: (unitId: string) => {

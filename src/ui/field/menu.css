@@ -1602,7 +1602,17 @@
 }
 .nq-settings-cards {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+/* フィールドの 見え方（2.5 次元 ／ 2 次元）：カードの 下に 1 行 */
+.nq-settings-view {
+  grid-column: 1 / -1;
+  grid-template-columns: auto minmax(0, 14em);
+  justify-content: center;
+  gap: 16px;
+}
+.nq-settings-view select {
+  font: inherit;
 }
 .nq-settings-card:is(:focus-visible, :hover) {
   outline: 4px solid var(--nq-yellow);

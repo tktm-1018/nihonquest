@@ -29,7 +29,7 @@ describe('町の decor 表示', () => {
     const putTilesAt = vi.fn();
     const copy = {
       addTilesetImage: vi.fn(() => ({})),
-      createBlankLayer: vi.fn(() => ({ putTilesAt })),
+      createBlankLayer: vi.fn(() => ({ putTilesAt, setScale: vi.fn() })),
       destroy: vi.fn(),
     };
     const image = { setOrigin: vi.fn(), setDepth: vi.fn(), destroy: vi.fn() };

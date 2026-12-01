@@ -107,6 +107,20 @@ export function SettingsOverlay({
                 <RubyLabel text={t('field.settingsSound')} />
               </span>
             </button>
+            {/* フィールドの 見え方（2.5 次元 ／ 2 次元。設定を とじると きりかわる） */}
+            <label class="nq-settings-row nq-settings-view">
+              <RubyLabel text={t('parent.fieldView')} />
+              <select
+                aria-label={displayText(t('parent.fieldView'))}
+                value={game.settings.fieldView ?? '2.5d'}
+                onChange={(event) =>
+                  onChange({ fieldView: event.currentTarget.value as Settings['fieldView'] })
+                }
+              >
+                <option value="2.5d">{displayText(t('parent.fieldView25d'))}</option>
+                <option value="2d">{displayText(t('parent.fieldView2d'))}</option>
+              </select>
+            </label>
           </div>
         )}
         {page === 'sound' && (

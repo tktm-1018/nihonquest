@@ -3,6 +3,7 @@ import {
   advanceLocomotion,
   createLocomotionState,
   dispatchLocomotion,
+  STEP_DURATION_MS,
   type LocomotionState,
 } from '../../src/core/world/playerLocomotion';
 import { locomotionCommandFromDecision } from '../../src/scenes/overworld/playerLocomotionAdapter';
@@ -55,13 +56,13 @@ describe('player locomotion runtime', () => {
     ]);
   });
 
-  it('completes one 160 ms step with one foot plant and one completion', () => {
+  it('completes one 110 ms step with one foot plant and one completion', () => {
     const started = dispatchLocomotion(createLocomotionState('right'), step);
-    const halfway = advanceLocomotion(started.state, 80);
+    const halfway = advanceLocomotion(started.state, STEP_DURATION_MS / 2);
     expect(expectPhase(halfway.state, 'stepping').progress).toBe(0.5);
     expect(halfway.events).toEqual([]);
 
-    const completed = advanceLocomotion(halfway.state, 80);
+    const completed = advanceLocomotion(halfway.state, STEP_DURATION_MS / 2);
     expect(completed.state).toEqual({ phase: 'idle', facing: 'right', leadFoot: 'b' });
     expect(completed.events).toEqual([
       {

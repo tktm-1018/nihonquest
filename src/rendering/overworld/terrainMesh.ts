@@ -156,6 +156,9 @@ function boundsCoverCamera(
   );
 }
 
+/** 画面の 1 ドットに そろえる（ワールド座標を 拡大率で きざむ） */
+const snap = (value: number, zoom: number): number => Math.round(value * zoom) / zoom;
+
 const boundsKey = (bounds: TerrainBounds): string =>
   `${bounds.x}:${bounds.y}:${bounds.width}:${bounds.height}`;
 
@@ -201,6 +204,8 @@ export function addTerrainMesh(
   elevation: TerrainElevation,
   tileSize: number,
   blockedTiles: readonly boolean[] = [],
+  /** 建物・かざり（decor の 層。'overworld-tiles' の 番号。0 は なし） */
+  decorTiles: readonly number[] = [],
 ): boolean {
   if (scene.game.renderer.type !== Phaser.WEBGL) return false;
   buildCliffFaceTexture(scene);
@@ -212,11 +217,18 @@ export function addTerrainMesh(
   let visibleOcean = false;
   if (tileIds.some(isOceanTile)) startOceanMotion(scene, () => visibleOcean);
   const topMesh = scene.add.mesh(0, 0, 'overworld-view').setDepth(-1000);
+  // 建物・かざりは 地面の すぐ 上の 面（地面と 同じ 投影で ずれない）
+  const decorTexture = scene.textures.get('overworld-tiles').getSourceImage() as CanvasImageSource & {
+    width: number;
+    height: number;
+  };
+  const decorMesh = scene.add.mesh(0, 0, 'overworld-tiles').setDepth(-999.5);
   const faceMesh = scene.add.mesh(0, 0, FACE_TEXTURE).setDepth(-999);
   scene.sys.updateList.remove(topMesh);
+  scene.sys.updateList.remove(decorMesh);
   scene.sys.updateList.remove(faceMesh);
   const groundTiles = tileIds.map((tile) => (ORCHARD_TILES.has(tile) ? VIEW.GRASS : tile));
-  for (const mesh of [topMesh, faceMesh]) {
+  for (const mesh of [topMesh, decorMesh, faceMesh]) {
     mesh.hideCCW = false;
     mesh.ignoreDirtyCache = true;
   }
@@ -225,7 +237,10 @@ export function addTerrainMesh(
   let terrainBounds: TerrainBounds | null = null;
   let projectionSize = '';
   let topPoints: Field3dPoint[] = [];
+  let decorPoints: Field3dPoint[] = [];
   let facePoints: Field3dPoint[] = [];
+  /** 崖の 面の 三角形ごとの 向き（カメラから 見て 裏を むく 東西の 面は 描かない） */
+  let faceSides: { side: 'south' | 'east' | 'west'; x: number }[] = [];
   let props: Array<{ image: Phaser.GameObjects.Image; point: Field3dPoint }> = [];
   let playerSprite: Phaser.GameObjects.Sprite | undefined;
   let projectedBillboards: Array<{
@@ -250,7 +265,36 @@ export function addTerrainMesh(
     });
     addMeshVertices(topMesh, topPoints, topUv);
 
+    // 建物・かざり：decor の マスを 地面と 同じ 高さの 面に
+    decorPoints = [];
+    const decorUv: number[] = [];
+    const endDX = Math.min(elevation.width, bounds.x + bounds.width);
+    const endDY = Math.min(elevation.height, bounds.y + bounds.height);
+    const cell = decorTexture.width / 8;
+    for (let y = bounds.y; y < endDY; y++)
+      for (let x = bounds.x; x < endDX; x++) {
+        const gid = decorTiles[y * elevation.width + x] ?? 0;
+        if (gid <= 0) continue;
+        const height = elevationAt(elevation, x, y) * ELEVATION_UNIT_PX + 0.01;
+        const [x0, x1, z0, z1] = [x * tileSize, (x + 1) * tileSize, y * tileSize, (y + 1) * tileSize];
+        const nw = { x: x0, height, z: z0 };
+        const ne = { x: x1, height, z: z0 };
+        const sw = { x: x0, height, z: z1 };
+        const se = { x: x1, height, z: z1 };
+        decorPoints.push(nw, sw, ne, ne, sw, se);
+        const col = (gid - 1) % 8;
+        const row = Math.floor((gid - 1) / 8);
+        const inset = cell / 64;
+        const u0 = (col * cell + inset) / decorTexture.width;
+        const u1 = ((col + 1) * cell - inset) / decorTexture.width;
+        const v0 = (row * cell + inset) / decorTexture.height;
+        const v1 = ((row + 1) * cell - inset) / decorTexture.height;
+        decorUv.push(u0, v0, u0, v1, u1, v0, u1, v0, u0, v1, u1, v1);
+      }
+    addMeshVertices(decorMesh, decorPoints, decorUv);
+
     facePoints = geometry.faces.flatMap((triangle) => triangle.vertices);
+    faceSides = geometry.faces.map((triangle) => ({ side: triangle.side, x: triangle.vertices[0].x }));
     const faceUv = geometry.faces.flatMap((triangle, index) => cliffFaceUvs(triangle, index % 2 === 1));
     addMeshVertices(faceMesh, facePoints, faceUv);
 
@@ -302,6 +346,7 @@ export function addTerrainMesh(
     const projectedPoint = { x: 0, y: 0, depth: 0, scale: 0 };
     for (const [mesh, points] of [
       [topMesh, topPoints],
+      [decorMesh, decorPoints],
       [faceMesh, facePoints],
     ] as const) {
       mesh.setPosition(centerX, centerZ);
@@ -317,6 +362,20 @@ export function addTerrainMesh(
         vertex.y = -projected.y;
         vertex.z = 0;
       }
+      // カメラは 南から 北を 見おろす：東むきの 面は カメラより 西に ある とき、西むきの 面は 東に ある ときだけ 見える。
+      // 裏を むいた 面（見えない はずの 影）は 1 点に つぶして 描かない
+      if (mesh === faceMesh)
+        for (let tri = 0; tri < faceSides.length; tri++) {
+          const { side, x } = faceSides[tri]!;
+          const hidden = (side === 'east' && x >= centerX) || (side === 'west' && x <= centerX);
+          if (!hidden) continue;
+          const a = mesh.vertices[tri * 3]!;
+          for (let k = 1; k < 3; k++) {
+            const v = mesh.vertices[tri * 3 + k]!;
+            v.x = a.x;
+            v.y = a.y;
+          }
+        }
       // Projection happens after Phaser's UpdateList. Refresh the transformed vertex cache now,
       // including the first frame after a bounds rebuild, so an empty mesh is never presented.
       (
@@ -345,7 +404,7 @@ export function addTerrainMesh(
       prop.image.setAlpha(playerPoint && treeOverlapsPlayer(prop.point, playerPoint, tileSize) ? 0 : 1);
       const projected = projectField3dPoint(prop.point, fieldCamera);
       prop.image
-        .setPosition(centerX + projected.x, centerZ + projected.y)
+        .setPosition(snap(centerX + projected.x, camera.zoom), snap(centerZ + projected.y, camera.zoom))
         .setScale(projected.scale * 0.85)
         .setDepth(prop.point.z);
     }
@@ -390,9 +449,11 @@ export function addTerrainMesh(
         scaleY: child.scaleY,
       });
       const projected = projectField3dPoint(point, fieldCamera);
+      // 画面の 1 ドットに そろえ、大きさは 1/16 きざみ（歩くたびに 絵の ドットが ゆれない）
+      const scale = Math.round(projected.scale * 16) / 16;
       child
-        .setPosition(centerX + projected.x, centerZ + projected.y)
-        .setScale(child.scaleX * projected.scale, child.scaleY * projected.scale);
+        .setPosition(snap(centerX + projected.x, camera.zoom), snap(centerZ + projected.y, camera.zoom))
+        .setScale(child.scaleX * scale, child.scaleY * scale);
     }
   };
 
@@ -414,6 +475,7 @@ export function addTerrainMesh(
     scene.events.off(Phaser.Scenes.Events.RENDER, restoreBillboards);
     restoreBillboards();
     topMesh.destroy();
+    decorMesh.destroy();
     faceMesh.destroy();
     for (const prop of props) prop.image.destroy();
   });

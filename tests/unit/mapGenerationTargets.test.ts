@@ -63,6 +63,8 @@ describe('map generation write targets', () => {
       townsOnly: false,
       linksOnly: false,
       worldMapOnly: false,
+      decorateOnly: false,
+      kinds: ['field'],
     });
   });
 
@@ -77,6 +79,8 @@ describe('map generation write targets', () => {
       townsOnly: false,
       linksOnly: false,
       worldMapOnly: true,
+      decorateOnly: false,
+      kinds: ['field'],
     });
   });
 

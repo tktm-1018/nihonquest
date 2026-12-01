@@ -122,10 +122,15 @@ describe('PhaserFieldCameraController', () => {
     controller.followPlayer(player);
 
     expect(camera.setBounds).toHaveBeenCalledWith(0, 0, 2_000, 2_000);
-    expect(camera.setZoom).toHaveBeenCalledWith(3);
+    expect(camera.setZoom).toHaveBeenCalledWith(FIELD_CAMERA_ZOOM);
     expect(camera.setRotation).toHaveBeenCalledWith(0);
     expect(camera.setRoundPixels).toHaveBeenCalledWith(true);
-    expect(camera.setScroll).toHaveBeenLastCalledWith(20, 131);
+    const expected = cameraScrollForPoint(
+      player,
+      { width: 960, height: 540, zoom: FIELD_CAMERA_ZOOM },
+      bounds,
+    );
+    expect(camera.setScroll).toHaveBeenLastCalledWith(expected.x, expected.y);
     expect(camera.startFollow).not.toHaveBeenCalled();
   });
 

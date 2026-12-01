@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PlayerLocomotionController } from '../../src/scenes/overworld/playerLocomotionController';
+import { STEP_DURATION_MS } from '../../src/core/world/playerLocomotion';
 
 const sprite = () => ({
   active: true,
@@ -61,8 +62,11 @@ describe('PlayerLocomotionController', () => {
         to: { x: 3, y: 3 },
       }),
     ).toHaveLength(1);
-    expect(controller.advance(80)).toEqual([]);
-    expect(controller.advance(80).map((event) => event.type)).toEqual(['footPlanted', 'stepCompleted']);
+    expect(controller.advance(STEP_DURATION_MS / 2)).toEqual([]);
+    expect(controller.advance(STEP_DURATION_MS / 2).map((event) => event.type)).toEqual([
+      'footPlanted',
+      'stepCompleted',
+    ]);
     expect(controller.advance(160)).toEqual([]);
     expect(controller.tile()).toEqual([3, 3]);
   });
@@ -88,10 +92,10 @@ describe('PlayerLocomotionController', () => {
       from: { x: 1, y: 73 },
       to: { x: 1, y: 74 },
     });
-    controller.advance(80);
+    controller.advance(STEP_DURATION_MS / 2);
     expect(playerShadow.y).toBe(73.5 * 16 + 8 - 3.5 * 4 + 6);
     expect(player.data.get('fieldElevation')).toBe(3.5);
-    controller.advance(80);
+    controller.advance(STEP_DURATION_MS / 2);
     expect(playerShadow.y).toBe(74 * 16 + 8 - 3 * 4 + 6);
   });
 });

@@ -147,7 +147,10 @@ export function attachFieldCamera(
   const controller = new PhaserFieldCameraController(scene, () => {
     const [mw, mh] = [map.width * 16, map.height * 16];
     const camera = scene.cameras.main;
-    const [bw, bh] = [Math.max(mw, camera.width / FIELD_CAMERA_ZOOM), Math.max(mh, camera.height / FIELD_CAMERA_ZOOM)];
+    const [bw, bh] = [
+      Math.max(mw, camera.width / FIELD_CAMERA_ZOOM),
+      Math.max(mh, camera.height / FIELD_CAMERA_ZOOM),
+    ];
     return { x: (mw - bw) / 2, y: (mh - bh) / 2, width: bw, height: bh };
   });
   controller.resetForMap();

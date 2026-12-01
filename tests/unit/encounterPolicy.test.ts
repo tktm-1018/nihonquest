@@ -311,7 +311,8 @@ describe('encounter content adapter', () => {
       region: 'north',
       unlocks: { gated: new Set(['north-forest']), unlocked: ['north-forest'] },
     });
-    expect(adapted).toMatchObject({ eligible: true, stepsPerCheck: 6, rate: 0.5 });
+    // 遭遇率は content の rate の 1.2 倍（ENCOUNTER_RATE_SCALE）
+    expect(adapted).toMatchObject({ eligible: true, stepsPerCheck: 6, rate: 0.6 });
     expect(adapted.candidates).toEqual([
       {
         encounter: { enemyId: 'north-forest', zone: 'field', ground: 'forest' },

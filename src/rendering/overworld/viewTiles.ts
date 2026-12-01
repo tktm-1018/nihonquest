@@ -492,9 +492,8 @@ function drawNatural(px: (n: number) => Px): void {
   }
 }
 
-/** 見た目用の タイル（'overworld-view'。1 マス 32 ドット）を 作る。Overworld が 見た目だけの タイルマップで つかう */
-export function buildViewTexture(scene: Phaser.Scene): void {
-  if (scene.textures.exists('overworld-view')) return;
+/** 見た目用の タイルの もとの 絵（1 マス 16 ドット）。buildViewTexture が こまかく する */
+export function viewAtlasCanvas(): HTMLCanvasElement {
   const c = document.createElement('canvas');
   c.width = VIEW_COLS * 16;
   c.height = Math.ceil(VIEW_COUNT / VIEW_COLS) * 16;
@@ -503,7 +502,13 @@ export function buildViewTexture(scene: Phaser.Scene): void {
     ctx.fillStyle = col;
     ctx.fillRect((n % VIEW_COLS) * 16 + x, Math.floor(n / VIEW_COLS) * 16 + y, 1, 1);
   });
-  const fine = scale2xSheet(c, 16);
+  return c;
+}
+
+/** 見た目用の タイル（'overworld-view'。1 マス 32 ドット）を 作る。Overworld が 見た目だけの タイルマップで つかう */
+export function buildViewTexture(scene: Phaser.Scene): void {
+  if (scene.textures.exists('overworld-view')) return;
+  const fine = scale2xSheet(viewAtlasCanvas(), 16);
   // テーマの 地面の となりの 道（こまかく 描く。ふちに 細い 線）
   const { tile } = fineApi(fine, VIEW_COLS, 0);
   for (let mask = 0; mask < 16; mask++)

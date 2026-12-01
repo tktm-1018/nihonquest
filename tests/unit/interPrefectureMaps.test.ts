@@ -216,9 +216,15 @@ describe('全国の県境門と実在交通の生成物', () => {
     for (const [key, map] of maps) {
       const goals = objects(map).filter((object) => object.type === 'interPrefectureLink');
       if (!goals.length) continue;
-      const town = objects(map).find((object) => object.name === 'to_town')!;
       const background = layer(map, 'background');
-      const start = tile(map, town);
+      // 町が フィールドの 通りに なった 県（青森）は、もとの 町の 入口の マス（townStreet.town）から
+      const town = objects(map).find((object) => object.name === 'to_town');
+      const street = (map as { properties?: { name: string; value: unknown }[] }).properties?.find(
+        (p) => p.name === 'townStreet',
+      )?.value;
+      const start = town
+        ? tile(map, town)
+        : (([x, y]) => y * map.width + x)((JSON.parse(String(street)) as { town: [number, number] }).town);
       const seen = new Set([start]);
       const queue = [start];
       for (let head = 0; head < queue.length; head += 1)

@@ -47,6 +47,13 @@ function buildFaceTexture(scene: Phaser.Scene, style: ElevationFace['style']): v
   addSheet(scene.textures, key, canvas, 16, 16);
 }
 
+/** フィールドの 見え方（2.5 次元＝立体の 地面、2 次元＝平らな タイル） */
+export type FieldView = '2.5d' | '2d';
+
+/**
+ * 見た目の 層を しく。'mesh' は 2.5 次元（地面・建物・かざりを 立体の 面で 描いた。decor の 層は 作らない）、
+ * 'flat' は 2 次元（見た目用の タイルの 層）、false は 見た目の 層なし
+ */
 export function addOverworldViewLayer(
   scene: Phaser.Scene,
   map: Phaser.Tilemaps.Tilemap,
@@ -56,7 +63,8 @@ export function addOverworldViewLayer(
     height: map.height,
     tiles: Array<number>(map.width * map.height).fill(0),
   },
-): boolean {
+  fieldView: FieldView = '2.5d',
+): 'mesh' | 'flat' | false {
   buildViewTexture(scene);
   buildEntranceIcons(scene);
   const background = map.getLayer('background');
@@ -72,7 +80,10 @@ export function addOverworldViewLayer(
   );
   const blockedTiles =
     map.getLayer('collision')?.data.flatMap((row) => row.map((tile) => tile.index > 0)) ?? [];
-  if (addTerrainMesh(scene, ids, elevation, tileSize, blockedTiles)) return true;
+  // 建物・かざり（decor の 層。'overworld-tiles' の 番号）も 立体の 面に のせる（地面と ずれない）
+  const decor = map.getLayer('decor')?.data.flatMap((row) => row.map((tile) => tile.index)) ?? [];
+  if (fieldView === '2.5d' && addTerrainMesh(scene, ids, elevation, tileSize, blockedTiles, decor))
+    return 'mesh';
   if (ids.some((tile) => tile >= VIEW.WATER && tile <= VIEW.WATER_GLINT)) startOceanMotion(scene);
   buildFaceTexture(scene, 'cliff');
   buildFaceTexture(scene, 'stairs');
@@ -108,5 +119,5 @@ export function addOverworldViewLayer(
       .setOrigin(0, 0)
       .setDepth(0);
   scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => viewMap.destroy());
-  return true;
+  return 'flat';
 }

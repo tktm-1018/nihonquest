@@ -1,8 +1,7 @@
-import type Phaser from 'phaser';
 import { afterEach, expect, it, vi } from 'vitest';
 import { NQ } from '../../src/rendering/palette';
 import { VIEW, VIEW_COUNT } from '../../src/rendering/overworld/overworldView';
-import { buildViewTexture, VIEW_COLS } from '../../src/rendering/overworld/viewTiles';
+import { viewAtlasCanvas, VIEW_COLS } from '../../src/rendering/overworld/viewTiles';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -31,16 +30,11 @@ it('atlas 内を palette 色で描き、孤立した森と砂の両側の角を�
   };
   const canvas = { width: 0, height: 0, getContext: () => context };
   vi.stubGlobal('document', { createElement: () => canvas });
-  const textures = {
-    exists: () => false,
-    emit: () => undefined,
-    create: vi.fn(() => ({ add: () => undefined })),
-  };
-  buildViewTexture({ textures } as unknown as Phaser.Scene);
+  // もとの 絵（1 マス 16 ドット）。ゲームでは buildViewTexture が Scale2x で 32 ドットに する
+  viewAtlasCanvas();
   expect(invalid).toEqual([]);
   expect(canvas.width).toBe(VIEW_COLS * 16);
   expect(canvas.height).toBe(Math.ceil(VIEW_COUNT / VIEW_COLS) * 16);
-  expect(textures.create).toHaveBeenCalledOnce();
   const pixel = (tile: number, x: number, y: number) =>
     pixels.get(`${(tile % VIEW_COLS) * 16 + x},${Math.floor(tile / VIEW_COLS) * 16 + y}`);
   for (const tile of [VIEW.FOREST, VIEW.SAND_EDGE]) {
