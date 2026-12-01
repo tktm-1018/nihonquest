@@ -58,10 +58,10 @@ for (const width of [960, 640]) {
     const party = await page.locator('.nq-party').boundingBox();
     const foeHp = await page.locator('.nq-foe .nq-bar-hp').boundingBox();
     const heroHp = await page.locator('.nq-ally-hero .nq-bar-hp').boundingBox();
-    expect(foeHp!.width).toBeCloseTo(heroHp!.width, 0);
+    // 自分の 版の バトル UI（2026-12-02）：HP の 太さは そろえ、チャージ操作は なかまの 窓に かさねない
     expect(foeHp!.height).toBeCloseTo(heroHp!.height, 0);
-    expect(party!.width).toBeCloseTo((252 * width) / 960, 0);
-    expect(party!.height).toBeLessThanOrEqual((80 * width) / 960);
+    const dock = await toggle.boundingBox();
+    expect(dock!.x + dock!.width).toBeLessThanOrEqual(party!.x);
     await page.locator('[data-cmd="skill"]').click();
     await expect(page.locator('[data-skill]')).toHaveCount(4);
     await expect(page.locator('.nq-sgauge')).toHaveCount(0);
@@ -69,8 +69,11 @@ for (const width of [960, 640]) {
     await expect(page.locator('[data-skill] .nq-opt-side')).toHaveCount(0);
     await expect(page.locator('[data-skill] .nq-picon')).toHaveCount(4);
     await expect(page.locator('.nq-menu-skill')).toHaveCSS('transform', 'none');
+    // 技の 窓は 下 いっぱい（右下の チャージ操作の 左まで）
     const normalMenu = await page.locator('.nq-menu-skill').boundingBox();
-    expect(normalMenu!.width).toBeCloseTo((272 * width) / 960, 0);
+    const dockWhileMenu = await toggle.boundingBox();
+    expect(normalMenu!.x + normalMenu!.width).toBeLessThanOrEqual(dockWhileMenu!.x);
+    expect(normalMenu!.width).toBeGreaterThan(width / 2);
     await expect(page.locator('[data-skill] .nq-opt-charge')).toHaveCount(0);
     await expect(page.locator('#nq-skill-details')).toHaveCount(0);
     await page.screenshot({ path: info.outputPath('normal-skills.png') });
@@ -79,7 +82,8 @@ for (const width of [960, 640]) {
     await expect(page.locator('#nq-skill-details .nq-opt-charge')).toHaveText('10〜40チャージ');
     const detail = await page.locator('#nq-skill-details').boundingBox();
     const chargeDuringDetails = await toggle.boundingBox();
-    expect(detail!.y + detail!.height).toBeLessThan(chargeDuringDetails!.y);
+    // くわしい 説明は 技の 窓の 中（右の 列）。右下の チャージ操作に かさならない
+    expect(detail!.x + detail!.width).toBeLessThanOrEqual(chargeDuringDetails!.x);
     await expect(page.locator('.nq-skill-details-toggle')).toHaveAttribute('aria-expanded', 'true');
     expect(await page.locator('#nq-skill-details').evaluate((el) => el.scrollHeight <= el.clientHeight)).toBe(
       true,
@@ -118,12 +122,12 @@ for (const width of [960, 640]) {
     await toggle.click();
     await expect(page.locator('[data-skill]')).toHaveCount(2);
     await expect(charge).toHaveAttribute('aria-disabled', 'false');
+    await expect(page.locator('.nq-menu-skill')).toHaveCSS('transform', 'none');
     const bounds = await toggle.boundingBox();
     const menu = await page.locator('.nq-menu-skill').boundingBox();
-    const hp = await page.locator('.nq-party').boundingBox();
-    expect(bounds!.x + bounds!.width).toBeLessThan(hp!.x);
-    expect(bounds!.y + bounds!.height).toBeCloseTo(hp!.y + hp!.height, 0);
-    expect(menu!.x + menu!.width).toBeLessThan(bounds!.x);
+    // 技の 窓を 出して いる あいだ、チャージ操作は 右下。技の 窓は その 左まで（自分の 版の バトル UI）
+    expect(menu!.x + menu!.width).toBeLessThanOrEqual(bounds!.x);
+    expect(bounds!.y + bounds!.height).toBeCloseTo(menu!.y + menu!.height, -1);
     expect(
       await toggle.evaluate((el) => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight),
     ).toBe(true);

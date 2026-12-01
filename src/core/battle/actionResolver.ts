@@ -190,8 +190,7 @@ export function resolveHit(
   if (byAlly && input.defender.hp > 0) {
     checkBossPhase(state.enemy, def, events, action);
     checkEnrage(state, events, action);
-  }
-  else if (!byAlly && input.defender.hp <= 0) allyDown(state, input.defender, def, events, action);
+  } else if (!byAlly && input.defender.hp <= 0) allyDown(state, input.defender, def, events, action);
 }
 
 /** 行動の結果で決着した場合、KO と outcome を同じ action に関連付ける。 */

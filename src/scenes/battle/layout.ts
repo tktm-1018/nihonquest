@@ -25,7 +25,7 @@ export interface BattleLayout {
  */
 const GROUND_Y = 360;
 /** 身長（cm）から 敵の 大きさを きめる 旧方式（monsterStage.ts）の 目安。いまの バトルは bossPresence.ts で きめる */
-const BODY = { referenceBodyHeight: 96, minBodyHeight: 48, maxBodyHeight: 250, minBodyTop: 130 };
+const BODY = { referenceBodyHeight: 96, minBodyHeight: 48, maxBodyHeight: 250, minBodyTop: 110 };
 const SIDE_LAYOUT: BattleLayout = {
   enemy: { x: 250, y: GROUND_Y, scaleStep: 0, ...BODY },
   hero: { x: 690, y: GROUND_Y, scale: BATTLE_SCALE },

@@ -49,9 +49,8 @@ import {
   heroLook,
 } from '../rendering/characters';
 import { fineItemIconUrl, itemIconGrid } from '../rendering/itemIcons';
-import { designedMonsterArt } from '../rendering/monsters';
 import { addFineImage, addFineSheet } from '../rendering/sheet';
-import { asFine, FINE } from '../rendering/battle/fine';
+import { FINE } from '../rendering/battle/fine';
 import { heroStrike } from './battle/heroStrike';
 import { Motions, type EnemyStyle, type MotifFx } from './battle/motions';
 import { backdropPads } from './battle/platforms';
@@ -67,7 +66,6 @@ import {
   ELEMENT_FX,
   MONSTER_SIZE,
   backdropArt,
-  monsterArt,
   particleArt,
   shadowArt,
   slashSheet,
@@ -98,13 +96,16 @@ import { hasStoryCompanion } from '../core/progression/storyCompanion';
 import { monsterMenuArtUrl } from '../rendering/menuArt';
 import {
   playMonsterAttack,
+  attachBreathingIdle,
+  retextureMonster,
   startMonsterIdle,
   stopMonsterAnimation,
 } from './battle/monsterAnimation';
 import { BattleIdleMotion } from './battle/idleMotion';
 import { playHeroBattleAnimation } from './battle/heroAnimation';
 import { BossAura, enemyScaleFor, enemySizeFor } from './battle/bossPresence';
-import { attackStance, registerStanceSource } from './battle/stance';
+import { stanceKeepingIdle } from './battle/stance';
+import { ensureMonsterTexture, standOnFeet } from './battle/monsterStage';
 import { BATTLE_SCALE as S, battleLayout, type BattleLayout, OFF_RIGHT, READY_STEP } from './battle/layout';
 import { createBattleClouds, createBattleWinds, moveBattleClouds, moveBattleWinds } from './battle/clouds';
 import { attachBattleBgm, finishBattleBgm, withBattleMusicDucked } from './battle/bgm';
@@ -404,12 +405,14 @@ export class BattleScene extends Phaser.Scene {
     // 主人公が 切りかかる ときに 立つ 場所（大きな ボスほど 手前で 止まる）
     this.enemyFront = this.layout.enemy.x + Math.max(0, (this.enemySize * this.enemyScale) / 2 - 64);
     this.enemySprite = this.add
-      .image(this.layout.enemy.x, this.layout.enemy.y, eKey)
+      .sprite(this.layout.enemy.x, this.layout.enemy.y, eKey)
       .setOrigin(0.5, 1)
       .setScale(this.enemyScale / FINE)
       // 絵は 右むき。front では 敵が 右おくに いるので 左（主人公の ほう）を むかせる
       .setFlipX(this.front)
       .setDepth(10);
+    standOnFeet(this.textures, this.enemySprite);
+    attachBreathingIdle(this, this.enemySprite, eKey, true);
     this.bossAura = isBoss ? new BossAura(this, this.enemySprite) : null;
     this.addShadow(
       this.enemySprite,
@@ -437,16 +440,7 @@ export class BattleScene extends Phaser.Scene {
    * （手描きの絵 art/monsters があればそれ、無ければ属性の形で自動生成）。ボスの第 2 形態などは `<key>.p<番号>`。
    */
   private monsterTexture(def: Monster, element: Element, size: number, boss: boolean, suffix = ''): string {
-    const key = `${def.spriteKey}${suffix}`;
-    registerStanceSource(key, def.id, suffix);
-    if (!this.textures.exists(key))
-      this.textures.addCanvas(
-        key,
-        asFine(
-          designedMonsterArt(def.id, suffix) ?? monsterArt(`${def.id}${suffix}`, { element, size, boss }),
-        ),
-      );
-    return key;
+    return ensureMonsterTexture(this.textures, def, element, size, boss, suffix);
   }
 
   private makePartnerSprite(x: number): Sprite | null {
@@ -455,14 +449,17 @@ export class BattleScene extends Phaser.Scene {
     if (!m || !def) return null;
     // front では 主人公と おなじく 敵の ほう（おく）を むいた うしろ姿
     const key = this.monsterTexture(def, def.element, MONSTER_SIZE.normal, false);
+    const shown = this.front ? backTexture(this.textures, key, def) : key;
     const sp = this.add
-      .image(x, this.layout.partner.y, this.front ? backTexture(this.textures, key, def) : key)
+      .sprite(x, this.layout.partner.y, shown)
       .setOrigin(0.5, 1)
       .setScale(this.layout.partner.scale / FINE)
       // 絵は 右向きで 描いて いるので、右に 立つ 仲間は 左右を 反転して 敵の ほうを むかせる
       .setFlipX(!this.front)
       .setDepth(11)
       .setAlpha(m.hp > 0 ? 1 : 0.35);
+    // 待機は 敵と 同じ のび ちぢみ（うしろ姿は まばたき なし）
+    attachBreathingIdle(this, sp, shown, !this.front);
     this.addShadow(sp, this.layout.partner.y, 22);
     return sp;
   }
@@ -1176,12 +1173,13 @@ export class BattleScene extends Phaser.Scene {
         },
         monsterTexture: (definition, boss, suffix) =>
           this.monsterTexture(definition, this.state.enemy.element, this.enemySize, boss, suffix),
+        retexture: (sprite, key) => retextureMonster(this, sprite, key, true),
       },
       motion: {
         effects: () => this.fx,
         heroAttack: () => this.heroAttack(),
         partnerAttack: (sprite, definition) => this.partnerTackle(sprite, definition),
-        stance: (sprite) => attackStance(this, sprite),
+        stance: (sprite) => stanceKeepingIdle(this, sprite),
         bossEnrage: async () => {
           playSfx('crit');
           this.cameras.main.flash(360, 255, 58, 26);
@@ -1549,7 +1547,10 @@ export class BattleScene extends Phaser.Scene {
     this.stopBob(hero, this.layout.hero.y);
     playHeroBattleAnimation(hero, 'victory');
     const pal = this.palSprite?.active && this.palSprite.alpha > 0.5 ? this.palSprite : null;
-    if (pal) this.stopBob(faceFront(pal), this.layout.partner.y);
+    if (pal) {
+      this.stopBob(pal, this.layout.partner.y);
+      faceFront(pal);
+    }
     for (let i = 0; i < 2; i++)
       await Promise.all([
         this.tweenP({

@@ -980,17 +980,11 @@
   color: #fff;
   text-shadow: 4px 4px 0 #4a5063;
 }
-.nq-result-bonus {
-  margin: -8px 0 12px;
-  text-align: center;
-  font-size: 24px;
-  line-height: 36px;
-  color: var(--nq-sky);
-}
 .nq-result-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: 8px 12px;
   margin: 0 0 16px;
 }
 .nq-result-reward {
@@ -1002,7 +996,7 @@
 .nq-result-reward-xp {
   display: block;
   padding: 4px 8px 8px;
-  border-bottom: 1px solid var(--nq-slate);
+  border-bottom: 2px solid var(--nq-slate);
 }
 .nq-result-reward-head {
   display: flex;
@@ -1042,10 +1036,10 @@
   white-space: nowrap;
 }
 .nq-result-drop {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 4px;
-  margin-left: 8px;
+  gap: 8px;
+  margin-left: 0;
 }
 .nq-result-body {
   text-align: center;
@@ -1137,11 +1131,10 @@
   justify-content: center;
   min-width: 168px;
   height: 60px;
-  border: 2px solid var(--nq-orange);
+  border: 4px solid var(--nq-orange);
   color: var(--nq-orange);
 }
 .nq-result-btns .nq-cmd.nq-focus {
-  border-color: var(--nq-yellow);
   color: var(--nq-yellow);
 }
 .nq-result-heart {
@@ -1467,10 +1460,6 @@
 .nq-ally > .nq-effects {
   padding-left: 24px;
 }
-.nq-menu-foot-skill {
-  font-size: 16px;
-  line-height: 24px;
-}
 .nq-result-list dd {
   margin: 0;
   text-align: right;
@@ -1657,13 +1646,6 @@
     transition: none;
   }
 }
-.nq-menu-skill {
-  width: 400px;
-  right: auto;
-}
-.nq-menu-skill-normal {
-  width: 304px;
-}
 .nq-menu-skill [data-skill] .nq-opt-side {
   font-size: 12px;
 }
@@ -1690,16 +1672,6 @@
 .nq-skill-details-toggle:focus-visible {
   outline: 4px solid var(--nq-sky);
   outline-offset: 2px;
-}
-.nq-menu-skill .nq-menu-foot-skill {
-  position: absolute;
-  left: calc(100% + 16px);
-  bottom: 108px;
-  width: 252px;
-  height: 208px;
-  border: 4px solid var(--nq-white);
-  background: var(--nq-panel);
-  box-shadow: 0 0 0 4px #000;
 }
 .nq-charge-bars {
   display: flex;
@@ -1901,4 +1873,44 @@
   .nq-dex-count-after {
     opacity: 1;
   }
+}
+
+/* 自分の 版の 技の 窓（下 いっぱい）に あわせる：くわしい 説明（Q）を とじて いる ときは 技の 列だけで 横 いっぱい */
+.nq-menu-skill:not(.nq-skill-details-open) .nq-menu-layout {
+  grid-template-columns: minmax(0, 1fr);
+}
+/* モンスター RPG ふう（front）：チャージ操作は なかまの 窓の 左（コマンドに かさねない） */
+.nq-battle-root-front .nq-charge-dock {
+  right: 416px;
+  bottom: 116px;
+}
+/* わざ・どうぐ・いれかえの 窓を 出して いる ときは、チャージ操作を 右下に よせて 窓は その 左まで */
+.nq-battle-root-front .nq-battle:has(.nq-menu) .nq-charge-dock {
+  right: 12px;
+  bottom: 12px;
+}
+.nq-battle-root-front .nq-battle:has(.nq-charge-dock) .nq-menu {
+  right: 128px;
+}
+/* サイドビュー：下の 帯は てきと なかまの 窓で いっぱい なので、チャージ操作は なかまの 窓の 上 */
+.nq-battle-root-side .nq-charge-dock {
+  right: 12px;
+  bottom: 172px;
+}
+/* くわしい 説明（Q）：右の 列を ひろく、字を 16 ドットに して 窓の 中に おさめる */
+.nq-menu-skill.nq-skill-details-open .nq-menu-layout {
+  grid-template-columns: minmax(0, 1fr) 300px;
+}
+#nq-skill-details {
+  font-size: 16px;
+  line-height: 20px;
+  gap: 6px;
+  justify-content: flex-start;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+#nq-skill-details .nq-menu-foot-row + .nq-menu-foot-row {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 2px 12px;
 }

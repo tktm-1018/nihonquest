@@ -36,7 +36,12 @@ export function ChargeControl({ s, store }: { s: HudState; store: HudStore }) {
         ) : (
           <span class="nq-charge-subjects" aria-hidden="true">
             {s.gauges.map((g) => (
-              <PixelIcon key={g.subject} fine name={`subj-${g.subject}`} scale={s.gauges.length > 3 ? 1 : 2} />
+              <PixelIcon
+                key={g.subject}
+                fine
+                name={`subj-${g.subject}`}
+                scale={s.gauges.length > 3 ? 1 : 2}
+              />
             ))}
           </span>
         )}

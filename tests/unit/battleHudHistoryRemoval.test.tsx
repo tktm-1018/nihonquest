@@ -28,7 +28,7 @@ describe('BattleHud', () => {
     expect(document.body.textContent).not.toContain('たたかいの きろく');
   });
 
-  it('ボスの敵ステータスだけ幅広パネルを使う', () => {
+  it('ボスの敵ステータスだけ ボスの 札と 枠を 使う', () => {
     const enemy = (isBoss: boolean): EnemyView => ({
       name: 'ネブタイショウ',
       level: 5,
@@ -44,14 +44,15 @@ describe('BattleHud', () => {
     const bossHost = document.createElement('div');
     const normalStore = new HudStore();
     const bossStore = new HudStore();
-    normalStore.set({ enemy: enemy(false) });
-    bossStore.set({ enemy: enemy(true) });
+    normalStore.set({ enemy: enemy(false), intro: false });
+    bossStore.set({ enemy: enemy(true), intro: false });
 
     render(h(BattleHud, { store: normalStore }), normalHost);
     render(h(BattleHud, { store: bossStore }), bossHost);
 
-    expect(normalHost.querySelector('.nq-panel')?.classList.contains('nq-panel-boss')).toBe(false);
-    expect(bossHost.querySelector('.nq-panel')?.classList.contains('nq-panel-boss')).toBe(true);
+    // ボスは てきの 窓に「つよい」の 札と 赤い 枠（自分の 版の バトル UI。2026-12-02）
+    expect(normalHost.querySelector('.nq-foe')?.classList.contains('nq-foe-boss')).toBe(false);
+    expect(bossHost.querySelector('.nq-foe')?.classList.contains('nq-foe-boss')).toBe(true);
     render(null, normalHost);
     render(null, bossHost);
   });

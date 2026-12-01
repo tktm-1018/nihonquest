@@ -25,7 +25,7 @@ describe('BattleResumeRuntime', () => {
     expect(resumeLaunch(launch, true)).toMatchObject({
       ...launch,
       devMode: true,
-      presentation: 'depth',
+      presentation: 'front',
     });
     expect(resumeLaunch({ ...launch, devMode: true }, false).devMode).toBe(true);
   });

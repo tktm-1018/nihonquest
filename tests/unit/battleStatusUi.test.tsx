@@ -36,7 +36,7 @@ const enemy = (isBoss: boolean): EnemyView => ({
 });
 
 describe('EnemyWindow', () => {
-  it('ボスも通常敵と同じ名前・Lv・HP表記で表示する', () => {
+  it('ボスも通常敵と同じ名前・Lv・HP表記で、ボスの 札だけ ふえる', () => {
     const normalHost = document.createElement('div');
     const bossHost = document.createElement('div');
 
@@ -46,7 +46,15 @@ describe('EnemyWindow', () => {
     expect(normalHost.textContent).toContain('ワスレモノ');
     expect(normalHost.textContent).toContain('Lv 5');
     expect(normalHost.textContent).toContain('155/155');
-    expect(bossHost.innerHTML).toBe(normalHost.innerHTML);
+    expect(bossHost.querySelector('.nq-boss-tag')).not.toBeNull();
+    expect(normalHost.querySelector('.nq-boss-tag')).toBeNull();
+    bossHost.querySelector('.nq-boss-tag')?.remove();
+    expect(bossHost.querySelector('.nq-foe-heading')?.outerHTML).toBe(
+      normalHost.querySelector('.nq-foe-heading')?.outerHTML,
+    );
+    expect(bossHost.querySelector('.nq-foe-hp')?.outerHTML).toBe(
+      normalHost.querySelector('.nq-foe-hp')?.outerHTML,
+    );
   });
 });
 

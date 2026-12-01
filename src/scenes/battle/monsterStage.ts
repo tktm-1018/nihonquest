@@ -6,6 +6,8 @@ import { monsterDisplaySize } from '../../rendering/menuArt';
 import { visiblePixelBounds, type PixelBounds } from '../../rendering/monsterImageScale';
 import { designedMonsterArt } from '../../rendering/monsters';
 import type { BattleLayout } from './layout';
+import { asFine } from '../../rendering/battle/fine';
+import { registerStanceSource } from './stance';
 
 /** 地方ボス 56 / 中ボス 40 / 県ボス 48 / 通常 32。 */
 export function monsterStageSize(def: Monster, content: ContentIndex, isBoss: boolean): number {
@@ -76,7 +78,10 @@ export function monsterFrameVisibleBounds(
   return bounds;
 }
 
-/** 完成 PNG が無いときだけ、既存の手描き絵または属性絵を登録する。 */
+/**
+ * 自分で 描いた 絵（無ければ 属性の 形で 自動生成）を 2 倍の こまかさで 登録する（rendering/battle/fine.ts）。
+ * ボスの 第 2 形態などは `<key>.p<番号>`。こうげき前の かまえ（stance.ts）の もとも ここで 覚える
+ */
 export function ensureMonsterTexture(
   textures: Phaser.Textures.TextureManager,
   def: Monster,
@@ -86,10 +91,21 @@ export function ensureMonsterTexture(
   suffix = '',
 ): string {
   const key = `${def.spriteKey}${suffix}`;
+  registerStanceSource(key, def.id, suffix);
   if (!textures.exists(key))
     textures.addCanvas(
       key,
-      designedMonsterArt(def.id, suffix) ?? monsterArt(`${def.id}${suffix}`, { element, size, boss }),
+      asFine(designedMonsterArt(def.id, suffix) ?? monsterArt(`${def.id}${suffix}`, { element, size, boss })),
     );
   return key;
+}
+
+/** 足もと（絵の いちばん 下の 見える ドット）を 地面に あわせる。たおれて つぶれる ときも 足もとが うごかない */
+export function standOnFeet(
+  textures: Phaser.Textures.TextureManager,
+  sprite: Phaser.GameObjects.Image,
+): void {
+  const { width, height } = sprite;
+  const body = monsterFrameVisibleBounds(textures, sprite.texture.key, sprite.frame.name, width, height);
+  sprite.setOrigin(0.5, (body.y + body.height) / height);
 }

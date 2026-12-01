@@ -1,5 +1,15 @@
 import type Phaser from 'phaser';
 import { BACKDROP_SCALE as S } from '../../rendering/battle/pixelArt';
+import { toCanvas } from '../../rendering/grid';
+import { itemIconGrid } from '../../rendering/itemIcons';
+import { addImage } from '../../rendering/sheet';
+
+/** なげる むすび玉の 絵を 登録して キーを かえす */
+export function musubiDamaTexture(textures: Phaser.Textures.TextureManager): string {
+  const key = 'bt.item.musubi-dama';
+  addImage(textures, key, toCanvas(itemIconGrid({ id: 'common-musubi-dama', kind: 'consumable' })));
+  return key;
+}
 
 /** 玉が揺れた後、成功・失敗に応じた光を出す。 */
 export async function playMusubiResult(

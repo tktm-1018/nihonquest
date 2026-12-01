@@ -153,7 +153,7 @@ test('バトル：報酬のあとに、キャラが動く仲間加入演出を�
       active: true,
       paused: false,
       flowRunning: false,
-      zoom: 3,
+      zoom: 2.4,
       rotation: 0,
     });
 
@@ -205,7 +205,7 @@ test('バトル：重複した敗北通知でも一度だけ再起動し、フ�
       active: true,
       paused: false,
       flowRunning: false,
-      zoom: 3,
+      zoom: 2.4,
       rotation: 0,
     });
   expect(errors).toEqual([]);
@@ -230,7 +230,7 @@ test('バトル（サイドビュー）：窓は下の帯にまとまり、左�
 }) => {
   test.setTimeout(60_000);
   await start(page, 8, false, 'side');
-  const [rail, foe, commandSlot, gauge, party, heroHp, heroGauge] = await Promise.all([
+  const [rail, foe, commandSlot, gauge, party, heroHp, foeHp] = await Promise.all([
     page.locator('.nq-bottom-rail').boundingBox(),
     page.locator('.nq-panel').boundingBox(),
     page.locator('.nq-bottom-command-slot').boundingBox(),
@@ -261,11 +261,13 @@ test('バトル（サイドビュー）：窓は下の帯にまとまり、左�
   expect(party!.x + party!.width).toBeCloseTo(rail!.x + rail!.width, 0);
   expect(party!.x).toBeGreaterThan(commandSlot!.x + commandSlot!.width);
   expect(party!.y).toBeCloseTo(foe!.y, 0);
-  expect(gauge!.y).toBeGreaterThan(heroHp!.y);
-  // 教科ゲージは 主人公の 行の 下に 横いっぱい（2 本 ならび）
-  expect(gauge!.width).toBeGreaterThan(heroHp!.width);
-  expect(heroGauge!.width).toBeLessThan(gauge!.width);
-  await expect(page.locator('.nq-ally-hero .nq-sg-value')).toHaveText(['0/100', '0/100']);
+  // チャージ操作（教科ゲージ）は なかまの 窓の 上。帯の 窓に かさならない
+  expect(gauge!.y + gauge!.height).toBeLessThanOrEqual(party!.y);
+  expect(gauge!.x + gauge!.width).toBeCloseTo(party!.x + party!.width, -1);
+  expect(foeHp!.height).toBeCloseTo(heroHp!.height, 0);
+  await expect(page.locator('[data-charge-toggle]')).toHaveAccessibleDescription(
+    /こくご 0\/100、さんすう 0\/100/,
+  );
 
   // 技一覧を開いても、右下の主人公枠は動かず、舞台を覆い過ぎない高さに保つ。
   await page.locator('.nq-cmd[data-cmd="skill"]').click();
@@ -291,8 +293,10 @@ test('バトル（サイドビュー）：窓は下の帯にまとまり、左�
   expect(firstSkillBox!.height).toBe(40);
   expect(skillDetailBox!.x).toBeGreaterThan(skillListBox!.x + skillListBox!.width);
   expect(skillDetailBox!.height).toBeLessThanOrEqual(208);
+  // 技の 窓は チャージ操作に かさならない
   const chargeBox = await page.locator('[data-charge-toggle]').boundingBox();
-  expect(skillDetailBox!.y + skillDetailBox!.height).toBeLessThan(chargeBox!.y);
+  const menuOpen = await page.locator('.nq-menu').boundingBox();
+  expect(menuOpen!.x + menuOpen!.width).toBeLessThanOrEqual(chargeBox!.x);
   for (const skill of await page.locator('.nq-menu-skill .nq-opt').all()) {
     expect(await skill.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
   }
@@ -309,6 +313,30 @@ test('バトル（標準・モンスターRPGふう）：てきは左上、な�
   test.setTimeout(60_000);
   await start(page, 8);
   await expect(page.locator('.nq-battle-root-front')).toHaveCount(1);
+  // 待機は 自分の 絵から 作った のび ちぢみ・まばたきの コマを くりかえす（idleFrames.ts）
+  const idle = await page.evaluate(() => {
+    const battle = (window as unknown as { __nq: Phaser.Game }).__nq.scene.getScene(
+      'Battle',
+    ) as Phaser.Scene & {
+      enemySprite: Phaser.GameObjects.Sprite;
+    };
+    const sprite = battle.enemySprite;
+    return {
+      anim: sprite.anims?.currentAnim?.key,
+      playing: sprite.anims?.isPlaying,
+      frames: sprite.anims?.currentAnim?.frames.map((frame) => frame.textureKey),
+    };
+  });
+  expect(idle.anim).toBe('mon.aomori-ringoron.breath');
+  expect(idle.playing).toBe(true);
+  expect(new Set(idle.frames)).toEqual(
+    new Set([
+      'mon.aomori-ringoron',
+      'mon.aomori-ringoron.i.stretch',
+      'mon.aomori-ringoron.i.squash',
+      'mon.aomori-ringoron.i.blink',
+    ]),
+  );
   const [foe, party, commandSlot, box, commands] = await Promise.all([
     page.locator('.nq-foe').boundingBox(),
     page.locator('.nq-party').boundingBox(),
@@ -383,7 +411,8 @@ test('バトル：必殺技を えらぶと 問題が出て、答えると採点
   });
   await start(page, 1);
   await page.locator('.nq-cmd[data-cmd="skill"]').click();
-  await page.locator('[data-skill="sk-tashizan-giri"]').click();
+  // 学年や 習った 単元で 技は かわるので、使える 最初の 技を えらぶ
+  await page.locator('.nq-menu-skill [data-skill]:not([aria-disabled="true"])').first().click();
   const question = page.locator('.nq-bq');
   await expect(question).toBeVisible({ timeout: 20_000 });
   await expect(question).toHaveAttribute('aria-modal', 'true');

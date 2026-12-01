@@ -21,16 +21,15 @@
  */
 import type Phaser from 'phaser';
 import type { Element } from '../../core/content/schemas';
-import { toCanvas } from '../../rendering/grid';
-import { itemIconGrid } from '../../rendering/itemIcons';
-import { playMusubiResult } from './musubiAnimation';
+import { musubiDamaTexture, playMusubiResult } from './musubiAnimation';
 import { FINE } from '../../rendering/battle/fine';
-import { addFineImage, addImage } from '../../rendering/sheet';
+import { addFineImage } from '../../rendering/sheet';
 import { FINE_FONT } from '../../ui/fonts';
 import { fxArt, type FxKind } from '../../rendering/battle/fxArt';
 import type { SkillLook } from '../../rendering/battle/skillLook';
 import { BACKDROP_SCALE, ELEMENT_FX } from '../../rendering/battle/pixelArt';
 import { SignatureMoves } from './signatureMoves';
+import type { MotifFx } from './motionTypes';
 
 const S = BACKDROP_SCALE;
 /** 2 倍の こまかさの テクスチャ（fine.ts）の 表示倍率 */
@@ -47,13 +46,7 @@ export interface Pt {
 type Actor = Phaser.GameObjects.Image | Phaser.GameObjects.Sprite;
 
 /** モンスターの モチーフの 絵（Battle が テクスチャを 作って わたす）。icon は とぶ 小さな 絵、big は 大きく 出す 絵 */
-export interface MotifFx {
-  icon: string;
-  big: string;
-  /** icon を S の 何ばいで 出すか（16 ドットの アイコンは 1、32 ドットの 絵は 0.5） */
-  iconScale: number;
-  bigScale: number;
-}
+export type { MotifFx } from './motionTypes';
 
 /** 敵の こうげきの しかた（味方に 当たったときの しるしが かわる） */
 export type EnemyStyle = 'claw' | 'bite' | 'bash' | 'quake' | 'skill';
@@ -82,13 +75,7 @@ export class Motions {
 
   /** むすび玉を主人公から相手へ山なりに投げる。 */
   async throwMusubiDama(from: Pt, to: Pt): Promise<void> {
-    const key = 'bt.item.musubi-dama';
-    addImage(
-      this.scene.textures,
-      key,
-      toCanvas(itemIconGrid({ id: 'common-musubi-dama', kind: 'consumable' })),
-    );
-    await this.flyTex(key, from, to, 650, 60 * S, 0, S);
+    await this.flyTex(musubiDamaTexture(this.scene.textures), from, to, 650, 60 * S, 0, S);
     this.burst(to.x, to.y, 0xffd66c, 'bt.fx.star', 12, -80);
   }
 

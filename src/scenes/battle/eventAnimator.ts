@@ -40,6 +40,8 @@ export interface BattleEventAnimationPort {
     walk(sprite: Sprite, x: number, ms: number): Promise<void>;
     stopBob(sprite: Sprite, baseY: number): void;
     idleBob(sprite: Sprite, baseY: number): void;
+    /** 絵を かえて 待機アニメも その 絵で 作りなおす（ボスの 第 2 形態） */
+    retexture(sprite: Sprite, key: string): void;
     flash(sprite: Sprite, color: number, times: number): Promise<void>;
     shake(sprite: Sprite, amount: number): Promise<void>;
     blink(sprite: Sprite): Promise<void>;
@@ -383,7 +385,10 @@ export class BattleEventAnimator {
         p.camera.flash(420, 229, 72, 77);
         p.camera.shake(420, 0.014);
         await p.sprites.shake(enemy, 14);
-        enemy.setTexture(p.sprites.monsterTexture(p.enemyDefinition(), true, `.p${event.phaseIndex}`));
+        p.sprites.retexture(
+          enemy,
+          p.sprites.monsterTexture(p.enemyDefinition(), true, `.p${event.phaseIndex}`),
+        );
         p.hud.patchEnemy({ element: state.enemy.element });
         await p.sprites.flash(enemy, 0xffffff, 2);
         return;

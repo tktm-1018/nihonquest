@@ -6,6 +6,7 @@
 import type Phaser from 'phaser';
 import { asFine } from '../../rendering/battle/fine';
 import { designedMonsterArt, hasMonsterDesign } from '../../rendering/monsters';
+import { playMonsterIdle, stopMonsterAnimation } from './monsterAnimation';
 
 /** かまえを 見せる 時間（ミリ秒） */
 const STANCE_MS = 280;
@@ -35,5 +36,19 @@ export async function attackStance(scene: Phaser.Scene, sp: Phaser.GameObjects.I
   await new Promise<void>((resolve) => scene.time.delayedCall(STANCE_MS, () => resolve()));
   return () => {
     if (sp.active && sp.texture.key === key) sp.setTexture(base);
+  };
+}
+
+/** 待機アニメ（のび ちぢみ・まばたき）を とめて ふだんの 絵で かまえ、もどす ときに 待機へ もどす */
+export async function stanceKeepingIdle(
+  scene: Phaser.Scene,
+  sp: Phaser.GameObjects.Image,
+): Promise<() => void> {
+  const idle = sp.getData('monsterIdle') !== undefined;
+  stopMonsterAnimation(sp);
+  const undo = await attackStance(scene, sp);
+  return () => {
+    undo();
+    if (idle && sp.active && sp.alpha > 0.35) playMonsterIdle(sp);
   };
 }
