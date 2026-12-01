@@ -27,6 +27,7 @@ import { FINE_FONT } from '../../ui/fonts';
 import { fxArt, type FxKind } from '../../rendering/battle/fxArt';
 import type { SkillLook } from '../../rendering/battle/skillLook';
 import { BACKDROP_SCALE, ELEMENT_FX } from '../../rendering/battle/pixelArt';
+import { SignatureMoves } from './signatureMoves';
 
 const S = BACKDROP_SCALE;
 /** 2 倍の こまかさの テクスチャ（fine.ts）の 表示倍率 */
@@ -75,6 +76,12 @@ export class Motions {
     private readonly scene: Phaser.Scene,
     private readonly burst: Burst,
   ) {}
+
+  /** モンスターごとの「たたかう」の 動き（signatureMoves.ts） */
+  private sigMoves?: SignatureMoves;
+  get sig(): SignatureMoves {
+    return (this.sigMoves ??= new SignatureMoves(this.scene, this));
+  }
 
   // ───────────────────────── 必殺技 ─────────────────────────
 
