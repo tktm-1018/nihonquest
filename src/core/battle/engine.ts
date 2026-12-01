@@ -450,7 +450,8 @@ export function act(
     if (s.outcome !== 'ongoing') break;
     const action: ActionContext = { actionId: battleActionId(s.turn, actionOrdinal++) };
     if (actor === 'hero') heroCommand(s, command, evaluation, def, rng, ev, action);
-    else if (actor === 'companion') resolveCompanionAction(s, def, rng, ev, action);
+    else if (actor === 'companion' && s.companion?.id === companion?.id)
+      resolveCompanionAction(s, def, rng, ev, action);
     else resolveEnemyTurn(s, def, rng, ev, action);
     finishAction(s, def, rng, ev, action);
   }

@@ -525,6 +525,35 @@ describe('オトモ（Companion）', () => {
     expect(r.companion?.id).toBe('pal2');
     expect(r.ally.hero.hp).toBe(9999);
   });
+
+  it('たおれた仲間との自動交代後は、そのターンに新しい仲間が攻撃しない', async () => {
+    const c = await content();
+    const { state } = await setup({ withMonster: true });
+    const s: BattleState = {
+      ...state,
+      ally: {
+        ...state.ally,
+        hero: { ...state.ally.hero, stats: { ...state.ally.hero.stats, spd: 1 } },
+        monsters: [
+          { ...state.ally.monsters[0]!, hp: 1 },
+          toughen(makeMonster(c.monsters.get('aomori-ringoron')!, 3, 'pal2')),
+        ],
+      },
+      enemy: { ...toughen(state.enemy), stats: { ...state.enemy.stats, spd: 999 } },
+      ruleset: {
+        ...state.ruleset,
+        enemyTactics: {
+          id: 'test-attack',
+          lowHp: { threshold: 0, action: 'weighted' },
+          weights: { attack: 1, skill: 0, defend: 0 },
+        },
+      },
+    };
+
+    const r = act(s, { kind: 'attack' }, D);
+    expect(r.events.some((event) => event.t === 'swap' && event.auto && event.to === 'pal2')).toBe(true);
+    expect(r.events.some((event) => event.t === 'act' && event.actorId === 'pal2')).toBe(false);
+  });
 });
 
 describe('教科の 固有スキル・オトモの 必殺技', () => {
