@@ -1,4 +1,6 @@
 import type Phaser from 'phaser';
+import { FINE } from '../../rendering/overworld/fieldArt';
+import { fineTilemapData } from './fineMap';
 import { terrainElevationFromObjects, type TerrainElevation } from '../../core/world/terrainElevation';
 import { addOverworldViewLayer } from '../../rendering/overworld/viewLayer';
 import type { MapKind } from './geography';
@@ -12,6 +14,8 @@ export function createMapLayers(
   kind: MapKind,
   tileSize: number,
 ): PresentedMap | null {
+  // タイルは こまかい 絵（1 マス FINE × 16 ドット）。レイヤーを 1 / FINE に ちぢめて しく（座標は 16 ドットの マスの まま）
+  fineTilemapData(scene.cache.tilemap, mapKey, FINE);
   const map = scene.make.tilemap({ key: mapKey });
   const elevation = terrainElevationFromObjects(
     map.width,
@@ -25,14 +29,14 @@ export function createMapLayers(
     return null;
   }
 
-  const background = map.createLayer('background', tileset, 0, 0);
+  const background = map.createLayer('background', tileset, 0, 0)?.setScale(1 / FINE) ?? null;
   if ((kind === 'field' || kind === 'enclave') && addOverworldViewLayer(scene, map, tileSize, elevation))
     background?.setVisible(false);
   if (kind === 'town') addTownViewLayer(scene, map, tileSize);
   if (map.getLayer('decor') && !(kind === 'town' && addTownDecor(scene, map, tileSize)))
-    map.createLayer('decor', tileset, 0, 0);
+    map.createLayer('decor', tileset, 0, 0)?.setScale(1 / FINE);
 
-  const collision = map.createLayer('collision', tileset, 0, 0);
+  const collision = map.createLayer('collision', tileset, 0, 0)?.setScale(1 / FINE) ?? null;
   collision?.setVisible(map.getLayer('collision')?.visible ?? true);
   return [map, elevation, collision];
 }

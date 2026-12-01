@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { FINE } from '../../rendering/overworld/fieldArt';
 import { townView } from '../../rendering/overworld/townView';
 import { buildTownViewTexture, TOWN_VIEW_TEXTURE } from '../../rendering/overworld/townViewArt';
 import { townTrees } from '../../rendering/overworld/townTrees';
@@ -42,18 +43,21 @@ export function addTownDecor(scene: Phaser.Scene, map: Phaser.Tilemaps.Tilemap, 
   const ids = decor.data.flatMap((row) => row.map((tile) => tile.index));
   const trees = townTrees(ids, map.width);
   if (!trees.length) return false;
+  // 'overworld-tiles' は 1 マス FINE × 16 ドット。レイヤーを 1 / FINE に ちぢめて しく
+  const fineSize = tileSize * FINE;
   const copy = scene.make.tilemap({
-    tileWidth: tileSize,
-    tileHeight: tileSize,
+    tileWidth: fineSize,
+    tileHeight: fineSize,
     width: map.width,
     height: map.height,
   });
-  const tiles = copy.addTilesetImage('overworld-tiles', 'overworld-tiles', tileSize, tileSize, 0, 0, 1);
+  const tiles = copy.addTilesetImage('overworld-tiles', 'overworld-tiles', fineSize, fineSize, 0, 0, 1);
   const layer = tiles ? copy.createBlankLayer('town-decor', tiles, 0, 0) : null;
   if (!layer) {
     copy.destroy();
     return false;
   }
+  layer.setScale(1 / FINE);
   for (const tree of trees) ids[tree.index] = -1;
   layer.putTilesAt(
     Array.from({ length: map.height }, (_, y) => ids.slice(y * map.width, (y + 1) * map.width)),

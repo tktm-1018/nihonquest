@@ -81,6 +81,13 @@ export function encounterCandidates(
   return table.table.filter((entry) => !unlocks.gated.has(entry.monsterId) || unlocked.has(entry.monsterId));
 }
 
+/** 歩いて モンスターに 出会う 確率の 倍率（2026-12-01「遭遇率が 低いので 1.2 倍ぐらいに」。content の rate に かける） */
+export const ENCOUNTER_RATE_SCALE = 1.2;
+
+/** 出現表の 1 回の しらべで 出会う 確率（1 を こえない） */
+export const encounterChance = (table: Pick<EncounterTable, 'rate'>): number =>
+  Math.min(1, table.rate * ENCOUNTER_RATE_SCALE);
+
 /** Scene の一歩分の情報を、汎用 policy が受け取る入力へ変換する。 */
 export function adaptEncounterStep(context: EncounterStepContext): EncounterPolicyInput<EncounterSelection> {
   const zone = zoneForMap(context.mapKey);
@@ -97,7 +104,7 @@ export function adaptEncounterStep(context: EncounterStepContext): EncounterPoli
   return {
     eligible: candidates.length > 0,
     stepsPerCheck: table.stepsPerCheck,
-    rate: table.rate,
+    rate: encounterChance(table),
     candidates,
   };
 }

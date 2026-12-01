@@ -7,6 +7,8 @@
  * 緯度経度は geo.ts と 同じ [経度, 緯度]。
  */
 import type { LonLat } from './geo.js';
+import type { RegionDecor, RegionGround } from '../../src/shared/regionTiles.js';
+import type { TerraceLook } from '../maps/terraces.js';
 
 /** 町に 足す 名物 */
 export type TownFeature =
@@ -112,6 +114,19 @@ export interface FieldLook {
   spots: DecorSpot[];
   geoNames: GeoName[];
   street?: StreetLook;
+  /**
+   * 名所エリアの テーマ（キーは エリアの id）。地面を 1 しゅるいに そろえ（道・海・さかいの 山なみ は のぞく）、
+   * 名所らしい かざりを まく（scripts/maps/regionThemes.ts）
+   */
+  regionThemes?: Record<string, RegionTheme>;
+  /** 高さの ある 段々（2.5 次元の 見どころ。scripts/maps/terraces.ts） */
+  terraces?: TerraceLook[];
+}
+
+/** 名所エリアの テーマ：地面と、まく かざり（rate は 1 マスごとに 置く わりあい） */
+export interface RegionTheme {
+  ground: RegionGround;
+  decor: { kind: RegionDecor; rate: number }[];
 }
 
 export const FIELD_LOOKS: Record<string, FieldLook> = {
@@ -121,6 +136,87 @@ export const FIELD_LOOKS: Record<string, FieldLook> = {
     signposts: true,
     compass: true,
     spots: [{ kind: 'horse', at: [141.455, 41.425], count: 3 }],
+    // りんご畑の 段々（もとは 町の そば。2026-12-01 に 町の 通りと かさなるので りんごの 産地 弘前へ）
+    terraces: [{ name: 'orchard', region: 'hirosaki' }],
+    regionThemes: {
+      // ねぶたの 町：石だたみ・金魚ねぶたの ちょうちん
+      nebuta: { ground: 'paving', decor: [{ kind: 'kingyo', rate: 1 / 30 }] },
+      // 三内丸山：縄文の むらの 土・クリの 木・土器
+      sannai: {
+        ground: 'jomon',
+        decor: [
+          { kind: 'chestnut', rate: 1 / 14 },
+          { kind: 'jomonPot', rate: 1 / 40 },
+        ],
+      },
+      // 津軽平野：こがね色の 田んぼ・わらの 山・かかし
+      tsugaru: {
+        ground: 'paddy',
+        decor: [
+          { kind: 'straw', rate: 1 / 26 },
+          { kind: 'scarecrow', rate: 1 / 40 },
+        ],
+      },
+      // 弘前：さくらの 花びら・さくらと りんごの 木
+      hirosaki: {
+        ground: 'petal',
+        decor: [
+          { kind: 'sakura', rate: 1 / 10 },
+          { kind: 'apple', rate: 1 / 16 },
+          { kind: 'flowers', rate: 1 / 20 },
+        ],
+      },
+      // 白神山地：ブナの 原生林
+      shirakami: {
+        ground: 'beech',
+        decor: [
+          { kind: 'beechTree', rate: 1 / 5 },
+          { kind: 'fern', rate: 1 / 10 },
+        ],
+      },
+      // 十和田湖：湖の ほとりの 砂浜・あし・乙女の像
+      towada: {
+        ground: 'lakeside',
+        decor: [
+          { kind: 'reeds', rate: 1 / 12 },
+          { kind: 'maiden', rate: 1 / 200 },
+        ],
+      },
+      // 奥入瀬渓流：こけ・こけむした 岩・シダ
+      oirase: {
+        ground: 'moss',
+        decor: [
+          { kind: 'mossRock', rate: 1 / 9 },
+          { kind: 'fern', rate: 1 / 7 },
+        ],
+      },
+      // 八戸：種差海岸の 芝生・朝市・ウミネコ
+      hachinohe: {
+        ground: 'lawn',
+        decor: [
+          { kind: 'stall', rate: 1 / 40 },
+          { kind: 'gull', rate: 1 / 18 },
+          { kind: 'flowers', rate: 1 / 24 },
+        ],
+      },
+      // 恐山：はいいろの 砂地・風車・お地蔵さま
+      osorezan: {
+        ground: 'ash',
+        decor: [
+          { kind: 'pinwheel', rate: 1 / 14 },
+          { kind: 'jizo', rate: 1 / 30 },
+        ],
+      },
+      // 大間：岬の 草地・マグロの 像・浮き玉
+      oma: {
+        ground: 'cape',
+        decor: [
+          { kind: 'buoy', rate: 1 / 30 },
+          { kind: 'tuna', rate: 1 / 120 },
+          { kind: 'gull', rate: 1 / 20 },
+        ],
+      },
+    },
     street: {
       shops: ['shop', 'inn', 'smith', 'dex', 'arena', 'barber'],
       folks: [

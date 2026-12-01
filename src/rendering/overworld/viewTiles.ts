@@ -10,7 +10,10 @@
 import type Phaser from 'phaser';
 import { NQ } from '../palette';
 import { addImage } from '../sheet';
-import { VIEW, VIEW_COUNT } from './overworldView';
+import { scale2xSheet } from '../upscale';
+import { fineApi } from './fieldArt';
+import { themeViewTile, VIEW, VIEW_COUNT } from './overworldView';
+import { drawRegionGroundViews } from './regionTiles';
 
 export const VIEW_COLS = 8;
 
@@ -489,7 +492,7 @@ function drawNatural(px: (n: number) => Px): void {
   }
 }
 
-/** 見た目用の タイル（'overworld-view'）を 作る。Overworld が 見た目だけの タイルマップで つかう */
+/** 見た目用の タイル（'overworld-view'。1 マス 32 ドット）を 作る。Overworld が 見た目だけの タイルマップで つかう */
 export function buildViewTexture(scene: Phaser.Scene): void {
   if (scene.textures.exists('overworld-view')) return;
   const c = document.createElement('canvas');
@@ -500,5 +503,41 @@ export function buildViewTexture(scene: Phaser.Scene): void {
     ctx.fillStyle = col;
     ctx.fillRect((n % VIEW_COLS) * 16 + x, Math.floor(n / VIEW_COLS) * 16 + y, 1, 1);
   });
-  addImage(scene.textures, 'overworld-view', c);
+  const fine = scale2xSheet(c, 16);
+  // テーマの 地面の となりの 道（こまかく 描く。ふちに 細い 線）
+  const { tile } = fineApi(fine, VIEW_COLS, 0);
+  for (let mask = 0; mask < 16; mask++)
+    tile(VIEW.ROAD_PLAIN + mask, (r) => {
+      r(0, 0, 16, 16, NQ.sand);
+      for (const [x, y] of [
+        [2.5, 3],
+        [9, 1.5],
+        [13, 7.5],
+        [5.5, 10],
+        [11, 13],
+        [1.5, 14],
+      ] as const) {
+        r(x, y, 1, 0.5, NQ.tan);
+        r(x + 0.5, y + 0.5, 0.5, 0.5, NQ.beige);
+      }
+      if (!(mask & 1)) {
+        r(0, 0, 16, 0.5, NQ.brown);
+        r(0, 0.5, 16, 0.5, NQ.tan);
+      }
+      if (!(mask & 4)) {
+        r(0, 15.5, 16, 0.5, NQ.brown);
+        r(0, 15, 16, 0.5, NQ.tan);
+      }
+      if (!(mask & 8)) {
+        r(0, 0, 0.5, 16, NQ.brown);
+        r(0.5, 0, 0.5, 16, NQ.tan);
+      }
+      if (!(mask & 2)) {
+        r(15.5, 0, 0.5, 16, NQ.brown);
+        r(15, 0, 0.5, 16, NQ.tan);
+      }
+    });
+  // 名所エリアの テーマの 地面・町の 石だたみ（2.5 次元でも 見えるように 見た目用の 絵にも 描く）
+  drawRegionGroundViews({ tile }, themeViewTile);
+  addImage(scene.textures, 'overworld-view', fine);
 }

@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { TiledJson } from '../../scripts/maps/fieldDecor';
 import { inTownZone, isHouseMap, mapKind } from '../../src/scenes/overworld/geography';
+import { SHOP_BUILDINGS, STREET_FIRST, STREET_LAST, STREET_SPECS } from '../../src/shared/streetBuildings';
 
 const MAPS = new URL('../../maps/', import.meta.url);
 const load = (key: string) => JSON.parse(readFileSync(new URL(`${key}.json`, MAPS), 'utf8')) as TiledJson;
@@ -80,5 +81,38 @@ describe('青森の 町の 通り（フィールドの 道ぞいの 建物に �
     expect(isHouseMap('aomori-town')).toBe(false);
     expect(mapKind('aomori-house-inn')).toBe('town');
     expect(mapKind('aomori-field')).toBe('field');
+  });
+
+  it('お店は 1 けんずつ 形が ちがい、すきまは 入れない 家と かざりで うめる', () => {
+    const plan = JSON.parse(String(prop(field, 'townStreet'))) as {
+      houses: { kind: string; x: number; y: number }[];
+      fillers: { kind: string; x: number; y: number }[];
+    };
+    const sizes = new Set(
+      plan.houses.map((p) => `${STREET_SPECS[p.kind as 'shop'].w}x${STREET_SPECS[p.kind as 'shop'].h}`),
+    );
+    expect(sizes.size).toBeGreaterThanOrEqual(4);
+    const homes = plan.fillers.filter((p) => STREET_SPECS[p.kind as 'shop'].w > 2);
+    expect(homes.length).toBeGreaterThanOrEqual(4);
+    expect(new Set(homes.map((p) => p.kind)).size).toBeGreaterThanOrEqual(3);
+    // 建物の 絵が 置かれ、とびら いがいは 通れない
+    const decor = layer(field, 'decor')!.data!;
+    const col = layer(field, 'collision')!.data!;
+    for (const p of [...plan.houses, ...plan.fillers]) {
+      const spec = STREET_SPECS[p.kind as 'shop'];
+      for (let y = 0; y < spec.h; y++)
+        for (let x = 0; x < spec.w; x++) {
+          const i = (p.y + y) * w + p.x + x;
+          expect(decor[i]).toBe(STREET_FIRST[p.kind as 'shop'] + y * spec.w + x);
+          const door = 'door' in spec && x === spec.door && y === spec.h - 1;
+          const open = spec.open?.some(([ox, oy]) => ox === x && oy === y);
+          expect(col[i], `${p.kind} ${x},${y}`).toBe(door || open ? 0 : 3);
+        }
+    }
+  });
+
+  it('通りの タイルは タイルセット（800 まい）に おさまり、お店は 6 けん ぶん ある', () => {
+    expect(STREET_LAST).toBeLessThanOrEqual(800);
+    expect(Object.keys(SHOP_BUILDINGS).sort()).toEqual([...SHOPS].sort());
   });
 });

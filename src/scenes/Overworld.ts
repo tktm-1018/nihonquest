@@ -106,7 +106,7 @@ import { motifArtUrl } from '../rendering/motifArt';
 import { monsterMenuArtUrl } from '../rendering/menuArt';
 import { addSheet } from '../rendering/sheet';
 import type { BattleEndEvent, BattleLaunchData, BattleSceneData } from './battle/contracts';
-import { buildFieldTextures } from '../rendering/overworld/fieldArt';
+import { buildFieldTextures, FINE } from '../rendering/overworld/fieldArt';
 import {
   attachPlayerContactEffects,
   type PlayerContactEffects,
@@ -206,6 +206,7 @@ import { addNpcRoleSign, createPhaserNpc } from './overworld/phaserNpc';
 import { createPersistedEncounterRuntime } from './overworld/persistedEncounterRuntime';
 
 const TILE = 16;
+
 const STEP_MS = 160;
 /** 人物の絵（16×24）の中で、マスの中心にあたる高さ（足もとがマスの下のふちに来る） */
 const DELTA: Record<Dir, [number, number]> = { down: [0, 1], left: [-1, 0], right: [1, 0], up: [0, -1] };
@@ -1140,6 +1141,7 @@ export class OverworldScene extends Phaser.Scene {
     this.add
       .image(tx * TILE, bottom, structureKey(kind))
       .setOrigin(0, 1)
+      .setScale(1 / FINE)
       .setDepth(bottom);
   }
 

@@ -4,7 +4,8 @@ export type { Dir, TilePoint } from '../../shared/world';
 
 export const TURN_DURATION_MS = 80;
 export const BUMP_DURATION_MS = 100;
-export const STEP_DURATION_MS = 160;
+/** 1 マス 歩く 時間（2026-12-01「動きが 遅い」と 言われ 160 → 110） */
+export const STEP_DURATION_MS = 110;
 
 export type LeadFoot = 'a' | 'b';
 

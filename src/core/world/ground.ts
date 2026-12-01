@@ -4,6 +4,8 @@
  * Overworld は 立っている マスの タイルから 地面を 読み、その 地面の 出現表（content の encounters の zone）で
  * モンスターを 出す（すなはまなら 海の モンスター、もりなら 森の モンスター）。バトルの 背景も 地面で かわる。
  */
+import { REGION_GROUND_OF_TILE } from '../../shared/regionTiles';
+
 export const GROUNDS = ['grass', 'forest', 'mountain', 'beach', 'shore', 'farm'] as const;
 export type Ground = (typeof GROUNDS)[number];
 
@@ -44,6 +46,8 @@ const TILE_GROUND = new Map<number, Ground>([
   [161, 'mountain'],
   [162, 'mountain'],
   [STAIRS_TILE, 'grass'],
+  // 名所エリアの テーマの 地面（src/shared/regionTiles.ts。町の 石だたみも 草原 あつかい）
+  ...REGION_GROUND_OF_TILE,
 ]);
 
 /** background の タイル番号 → 地面（町の石だたみ・水 など 地面で ない タイルは null） */

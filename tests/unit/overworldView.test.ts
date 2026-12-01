@@ -1,4 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
+import { REGION_GROUND_OF_TILE } from '../../src/shared/regionTiles';
 import { describe, expect, it } from 'vitest';
 import { overworldView, VIEW, VIEW_COUNT, viewTileAt } from '../../src/rendering/overworld/overworldView';
 
@@ -126,7 +127,8 @@ describe('フィールドの 見た目（overworldView）', () => {
       };
       const bg = m.layers.find((l) => l.name === 'background')!.data!;
       const view = overworldView(bg, m.width, m.height);
-      expect([...new Set(bg.filter((_, i) => view[i]! < 0))], f).toEqual([]);
+      // 名所エリアの テーマの 地面（src/shared/regionTiles.ts）は タイルセットの こまかい 絵を そのまま 出す
+      expect([...new Set(bg.filter((t, i) => view[i]! < 0 && !REGION_GROUND_OF_TILE.has(t)))], f).toEqual([]);
       expect(
         view.every((v) => v < VIEW_COUNT),
         f,

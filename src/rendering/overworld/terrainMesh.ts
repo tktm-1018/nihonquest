@@ -167,11 +167,13 @@ function topUvs(
 ): number[] {
   const col = tileId % VIEW_COLS;
   const row = Math.floor(tileId / VIEW_COLS);
-  const inset = 0.25;
-  const u0 = (col * 16 + inset) / textureWidth;
-  const u1 = ((col + 1) * 16 - inset) / textureWidth;
-  const v0 = (row * 16 + inset) / textureHeight;
-  const v1 = ((row + 1) * 16 - inset) / textureHeight;
+  // 1 マスの ドット数（見た目用の 絵は こまかい タイル。幅から もとめる）
+  const cell = textureWidth / VIEW_COLS;
+  const inset = cell / 64;
+  const u0 = (col * cell + inset) / textureWidth;
+  const u1 = ((col + 1) * cell - inset) / textureWidth;
+  const v0 = (row * cell + inset) / textureHeight;
+  const v1 = ((row + 1) * cell - inset) / textureHeight;
   return secondTriangle ? [u1, v0, u0, v1, u1, v1] : [u0, v0, u0, v1, u1, v0];
 }
 

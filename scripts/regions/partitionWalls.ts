@@ -185,7 +185,76 @@ export function applyRegionWalls({
     }
     return null;
   };
-  const result = chooseWallSides(0, new Uint8Array(n));
+  /** r の うち たねと つながって いない マス（壁で 切れた かけら） */
+  const strays = (wall: Uint8Array, r: number): number[] => {
+    const start = seedIndexes[r]?.find((i) => !wall[i] && region[i] === r);
+    if (start === undefined) return [];
+    const seen = new Set([start]);
+    const queue = [start];
+    for (let head = 0; head < queue.length; head++)
+      for (const next of around(queue[head]!))
+        if (region[next] === r && !wall[next] && !seen.has(next)) {
+          seen.add(next);
+          queue.push(next);
+        }
+    const out: number[] = [];
+    for (let i = 0; i < n; i++) if (region[i] === r && !wall[i] && !seen.has(i)) out.push(i);
+    return out;
+  };
+  /**
+   * まず 1 マスずつ きめる：さかいの となりあう 2 マスの うち、番号が 大きい エリアの 側（だめなら 小さい 側）を 壁に し、
+   * その エリアが つながった まま なら きめる（たねの マスは 壁に しない）。どちらでも 切れる ときは
+   * 大きい 側を 壁に して、切れた かけらを 反対がわの エリアに 入れる（region を かきかえる）。
+   * 総当たり（2 の さかいの 数 じょう）は 10 エリアだと 何時間も かかるので、こちらで きまらない ときだけ 総当たりに する
+   */
+  const greedyWallSides = (): WallResult | null => {
+    const saved = region.slice();
+    const wall = new Uint8Array(n);
+    for (const border of borderList)
+      for (const edge of border.edges) {
+        if (wall[edge[0]] || wall[edge[1]] || region[edge[0]] === region[edge[1]]) continue;
+        let done = false;
+        for (const side of [1, 0] as const) {
+          const i = edge[side];
+          if (protectedIndexes.has(i)) continue;
+          wall[i] = 1;
+          if (!strays(wall, region[i]!).length) {
+            done = true;
+            break;
+          }
+          wall[i] = 0;
+        }
+        if (done) continue;
+        // どちらでも 切れる：切れる かけらが 小さい 側を 壁に する
+        const size = (side: 0 | 1) => {
+          const i = edge[side];
+          if (protectedIndexes.has(i)) return Infinity;
+          wall[i] = 1;
+          const k = strays(wall, region[i]!).length;
+          wall[i] = 0;
+          return k;
+        };
+        const side = size(1) <= size(0) ? 1 : 0;
+        const i = edge[side];
+        const other = region[edge[side === 1 ? 0 : 1]]!;
+        if (protectedIndexes.has(i)) {
+          region.set(saved);
+          return null;
+        }
+        wall[i] = 1;
+        const cut = strays(wall, region[i]!);
+        // かけらは 反対がわの エリアと となりあって いる ときだけ 入れる
+        if (!cut.some((c) => around(c).some((j) => region[j] === other))) {
+          region.set(saved);
+          return null;
+        }
+        for (const c of cut) region[c] = other;
+      }
+    const result = finishWalls(wall);
+    if (!result) region.set(saved);
+    return result;
+  };
+  const result = greedyWallSides() ?? chooseWallSides(0, new Uint8Array(n));
   if (!result)
     throw new Error(`${prefId}: エリアを切らずに境界壁と関所を配置できません（${wallLayoutsTried}通り）`);
   const { wall, gates } = result;

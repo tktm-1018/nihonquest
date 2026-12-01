@@ -46,7 +46,10 @@ describe('マップの 県ごとの 見た目（青森で ためす）', () => {
     expect(plain.some((v) => foot.has(v as never))).toBe(false);
     const orchard = new Set(natural.slice(4 * w));
     expect(orchard.size).toBeGreaterThan(2);
-    expect(new Set(plain.slice(4 * w))).toEqual(new Set([VIEW.ORCHARD]));
+    // 最新版は ふつうの 果樹園でも 実の 位置ちがい（ORCHARD_ALT）を まぜる
+    expect([...new Set(plain.slice(4 * w))].every((v) => v === VIEW.ORCHARD || v === VIEW.ORCHARD_ALT)).toBe(
+      true,
+    );
   });
 
   it('マップの プロパティ（mapLook・compass・geoNames）を 読む。こわれた 値は 無視する', () => {

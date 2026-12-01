@@ -1,7 +1,11 @@
 import type Phaser from 'phaser';
 import { cameraScrollForPoint, type CameraBounds, type CameraPoint } from './fieldCameraMath';
 
-export const FIELD_CAMERA_ZOOM = 3;
+/**
+ * カメラの 拡大。タイルは 1 マス 32 ドット（2 倍で 1 ドットが 画面の 1 ドット）。
+ * 2026-12-01「表示が 広すぎて 主人公が 小さい」と 言われ 2.4 倍（3 倍より 広く、2 倍より せまく）
+ */
+export const FIELD_CAMERA_ZOOM = 2.4;
 
 export interface FieldCameraController {
   followPlayer(target: Phaser.GameObjects.Components.Transform): void;
@@ -136,14 +140,16 @@ export class PhaserFieldCameraController implements FieldCameraController {
 export function attachFieldCamera(
   scene: Phaser.Scene,
   player: Phaser.GameObjects.Components.Transform,
-  map: Pick<Phaser.Tilemaps.Tilemap, 'widthInPixels' | 'heightInPixels'>,
+  map: Pick<Phaser.Tilemaps.Tilemap, 'width' | 'height'>,
 ): FieldCameraController {
-  const controller = new PhaserFieldCameraController(scene, () => ({
-    x: 0,
-    y: 0,
-    width: map.widthInPixels,
-    height: map.heightInPixels,
-  }));
+  // マップの 広さは 16 ドットの マス（タイルの 絵は こまかいので widthInPixels は つかわない）。
+  // 画面より 小さい マップ（建物の 中）は 画面の まん中に
+  const controller = new PhaserFieldCameraController(scene, () => {
+    const [mw, mh] = [map.width * 16, map.height * 16];
+    const camera = scene.cameras.main;
+    const [bw, bh] = [Math.max(mw, camera.width / FIELD_CAMERA_ZOOM), Math.max(mh, camera.height / FIELD_CAMERA_ZOOM)];
+    return { x: (mw - bw) / 2, y: (mh - bh) / 2, width: bw, height: bh };
+  });
   controller.resetForMap();
   controller.followPlayer(player);
   return controller;

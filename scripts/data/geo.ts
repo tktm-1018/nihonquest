@@ -236,6 +236,34 @@ export const STRUCTURE_SIZE: Readonly<Record<StructureKind, [number, number]>> =
 };
 
 /**
+ * 建物の マスの うち 通れる マス（［よこ, たて］。左上から）。絵が ほとんど 透明な マス（4 わり 未満）で、
+ * 通れそうに 見えるのに 通れない 所を つくらない（tests/unit/structureOpen.test.ts が 絵と くらべる）
+ */
+export const STRUCTURE_OPEN: Readonly<Record<StructureKind, readonly (readonly [number, number])[]>> = {
+  yagura: [],
+  tateana: [
+    [0, 0],
+    [1, 0],
+  ],
+  takayuka: [],
+  longhouse: [
+    [0, 0],
+    [3, 0],
+  ],
+  kuri: [],
+  dogu: [],
+  stones: [
+    [0, 0],
+    [1, 0],
+    [2, 0],
+    [2, 1],
+    [0, 2],
+    [2, 2],
+  ],
+  doki: [],
+};
+
+/**
  * 名所エリアの むら：at（緯度経度）の まわりに 建物を ならべる（dx・dy は 建物の 左上。ふさがって いれば 近くの 空き地）。
  * 三内丸山遺跡エリア：大型掘立柱建物（六本柱の やぐら）・大型竪穴住居・高床倉庫・竪穴住居の むらと、津軽の 小さな むら
  */

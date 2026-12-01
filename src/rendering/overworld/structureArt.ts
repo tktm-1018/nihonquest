@@ -14,6 +14,7 @@ import type Phaser from 'phaser';
 import { makeGrid, outline, put, toCanvas, type Grid } from '../grid';
 import { NQ } from '../palette';
 import { addImage } from '../sheet';
+import { scale2xSheet } from '../upscale';
 
 export type StructureKind =
   'yagura' | 'tateana' | 'takayuka' | 'longhouse' | 'kuri' | 'dogu' | 'stones' | 'doki';
@@ -205,9 +206,9 @@ Object.assign(DRAW, {
 
 export const structureKey = (kind: StructureKind): string => `fld.struct.${kind}`;
 
-/** 建物の テクスチャを 作る（何度 呼んでもよい） */
+/** 建物の テクスチャを 作る（2 倍の こまかさ。表示は 1 / 2。何度 呼んでもよい） */
 export function buildStructureArt(scene: Phaser.Scene): void {
   for (const kind of Object.keys(DRAW) as StructureKind[])
     if (!scene.textures.exists(structureKey(kind)))
-      addImage(scene.textures, structureKey(kind), DRAW[kind]!());
+      addImage(scene.textures, structureKey(kind), scale2xSheet(DRAW[kind]!(), 4096));
 }

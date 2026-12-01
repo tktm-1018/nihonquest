@@ -12,6 +12,10 @@ import { addImage, addSheet } from '../sheet';
 import { drawDungeonTiles } from './dungeonTiles';
 import { drawSpecialTiles } from './specialTiles';
 import { drawHouseTiles } from './houseTiles';
+import { drawStreetTiles } from './streetTiles';
+import { drawRegionTiles } from './regionTiles';
+import { scale2xSheet } from '../upscale';
+import type { TileApi } from './townTiles';
 import { drawTownTiles } from './townTiles';
 
 export const WARP_SIZE = 32;
@@ -22,14 +26,16 @@ type Rect = (x: number, y: number, w: number, h: number, col: string) => void;
 /** タイルセットの列の数（scripts/scaffold-maps.ts の TILESET.columns と同じ） */
 const TILE_COLS = 8;
 /** タイルセットの行の数（scripts/scaffold-maps.ts の TILESET.tilecount ÷ 列） */
-const TILE_ROWS = 60;
+const TILE_ROWS = 100;
 
 /**
- * 仮タイルセット（128×960 = 16×16 タイル×480。8 列×60 行）。番号は scripts/scaffold-maps.ts の TILE・T と対応。
+ * 仮タイルセット（128×1600 = 16×16 タイル×800。8 列×100 行）。番号は scripts/scaffold-maps.ts の TILE・T と対応。
  * 13〜37 は町、38〜60 はダンジョン（4 つのテーマ）、61〜146 は 県ごとの 町の テーマ（townTiles.ts）、
  * 147〜163 は フィールド地形。164〜220 は 都会の 町、221〜300 は ダンジョンの テーマ、
  * 301 は 県境の石垣、302〜304 は 都市道路、305・306 は 崖と 階段。
  * 321〜 は 県ごとの 特別な 町・ダンジョン・フィールドの かざり（specialTiles.ts）。
+ * 372〜381 は 建物の 中（houseTiles.ts）、481〜 は フィールドの 町の 通りの 建物・かざり・石だたみ（streetTiles.ts）、
+ * 727〜 は 名所エリアの テーマの 地面と かざり（regionTiles.ts）。
  * 「すけ」と書いたタイルは地面の上に重ねる（decor レイヤー）
  */
 function tilesetCanvas(): HTMLCanvasElement {
@@ -1097,6 +1103,60 @@ export function michiruFrames(): Grid[] {
   });
 }
 
+/** タイルの こまかさ（1 マスを FINE 倍の ドットで 描く。マップは 1 / FINE に ちぢめて しく） */
+export const FINE = 2;
+
+/**
+ * FINE 倍の こまかさで 描く 道具。座標は 16 ドットの マスの まま（0.5 きざみで こまかい 線が 描ける）。
+ * first から 行ごとの 番号に 切り分ける（tilesetCanvas の block と 同じ）
+ */
+export function fineApi(c: HTMLCanvasElement, cols: number, base = 1): TileApi {
+  const S = 16 * FINE;
+  const ctx = c.getContext('2d')!;
+  const cell = (n: number): [number, number] => [((n - base) % cols) * S, Math.floor((n - base) / cols) * S];
+  const scaled =
+    (g: CanvasRenderingContext2D, ox = 0, oy = 0): Rect =>
+    (x, y, w, h, col) => {
+      g.fillStyle = col;
+      g.fillRect(
+        ox + Math.round(x * FINE),
+        oy + Math.round(y * FINE),
+        Math.round(w * FINE),
+        Math.round(h * FINE),
+      );
+    };
+  return {
+    tile(n, draw) {
+      const [ox, oy] = cell(n);
+      ctx.clearRect(ox, oy, S, S);
+      draw(scaled(ctx, ox, oy));
+    },
+    block(first, w, h, draw) {
+      const off = document.createElement('canvas');
+      off.width = w * S;
+      off.height = h * S;
+      draw(scaled(off.getContext('2d')!));
+      for (let k = 0; k < w * h; k++) {
+        const [dx, dy] = cell(first + k);
+        ctx.clearRect(dx, dy, S, S);
+        ctx.drawImage(off, (k % w) * S, Math.floor(k / w) * S, S, S, dx, dy, S, S);
+      }
+    },
+  };
+}
+
+/**
+ * こまかい タイルセット（1 マス 32 ドット）。いままでの 16 ドットの 絵を Scale2x で なめらかに し、
+ * 通りの 建物・エリアの 地面と かざり など こまかく 描いた 絵で 上書きする
+ */
+function fineTilesetCanvas(): HTMLCanvasElement {
+  const c = scale2xSheet(overworldTilesetCanvas(), 16);
+  const api = fineApi(c, TILE_COLS);
+  drawStreetTiles(api);
+  drawRegionTiles(api);
+  return c;
+}
+
 /** UI のイベントシーンでもフィールドと同じミチルを使う。 */
 export function michiruCanvas(): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
@@ -1114,7 +1174,7 @@ function michiruFlightSheet(): HTMLCanvasElement {
 /** フィールドで使うテクスチャをまとめて用意する（何度呼んでもよい） */
 export function buildFieldTextures(scene: Phaser.Scene): void {
   const tx = scene.textures;
-  addImage(tx, 'overworld-tiles', overworldTilesetCanvas());
+  addImage(tx, 'overworld-tiles', fineTilesetCanvas());
   for (const name of Object.keys(ICONS)) {
     const c = iconCanvas(name);
     if (c) addImage(tx, `ico.${name}`, c);

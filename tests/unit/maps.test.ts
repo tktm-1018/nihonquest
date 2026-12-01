@@ -306,18 +306,27 @@ describe('マップ', () => {
     const elevationObjects = aomori.layers.find((layer) => layer.name === 'elevation')?.objects ?? [];
     const elevation = terrainElevationFromObjects(aomori.width, aomori.height, 16, elevationObjects);
     const at = (x: number, y: number) => y * aomori.width + x;
+    // 段丘は 弘前エリアへ うつした（scripts/maps/terraces.ts）。台地の 左上から しらべる
+    const terrace = elevationObjects.find((o) => o.name === 'orchard_terrace')!;
+    expect(terrace).toBeDefined();
+    const [x0, y0] = [terrace.x / 16, terrace.y / 16];
+    const top = y0 + 7;
 
-    for (const x of [64, 65, 66]) {
-      expect([73, 74, 75, 76, 77].map((y) => elevationAt(elevation, x, y))).toEqual([4, 3, 2, 1, 0]);
-      expect([74, 75, 76].map((y) => background[at(x, y)])).toEqual([306, 306, 306]);
-      expect(canTraverseElevation(elevationAt(elevation, x, 73), elevationAt(elevation, x, 74))).toBe(true);
+    for (const x of [x0 + 7, x0 + 8, x0 + 9]) {
+      expect([top, top + 1, top + 2, top + 3, top + 4].map((y) => elevationAt(elevation, x, y))).toEqual([
+        4, 3, 2, 1, 0,
+      ]);
+      expect([top + 1, top + 2, top + 3].map((y) => background[at(x, y)])).toEqual([306, 306, 306]);
+      expect(canTraverseElevation(elevationAt(elevation, x, top), elevationAt(elevation, x, top + 1))).toBe(
+        true,
+      );
     }
-    for (let x = 57; x <= 70; x++) {
-      const index = at(x, 74);
-      if (x >= 64 && x <= 66) {
+    for (let x = x0; x <= x0 + 13; x++) {
+      const index = at(x, top + 1);
+      if (x >= x0 + 7 && x <= x0 + 9) {
         expect(collision[index]).not.toBe(3);
       } else {
-        expect(canTraverseElevation(elevationAt(elevation, x, 73), elevationAt(elevation, x, 74))).toBe(
+        expect(canTraverseElevation(elevationAt(elevation, x, top), elevationAt(elevation, x, top + 1))).toBe(
           false,
         );
         expect(collision[index]).toBe(3);

@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import { VIEW } from './overworldView';
+import { VIEW_COLS } from './viewTiles';
 
 const PHASES = 8;
 const FRAMES = 16;
@@ -31,6 +32,8 @@ export function startOceanMotion(scene: Phaser.Scene, isVisible: () => boolean =
     const update = () => {
       if (document.hidden || !isVisible()) return;
       context.imageSmoothingEnabled = false;
+      // 見た目用の 絵は 1 マス 32 ドット（こまかい タイル）。波の 絵（16 ドット）を 引きのばして 入れる
+      const cell = (source.image as HTMLCanvasElement).width / VIEW_COLS;
       for (let phase = 0; phase < PHASES; phase++) {
         context.drawImage(
           image,
@@ -38,10 +41,10 @@ export function startOceanMotion(scene: Phaser.Scene, isVisible: () => boolean =
           0,
           TILE,
           TILE,
-          phase * TILE,
+          phase * cell,
           0,
-          TILE,
-          TILE,
+          cell,
+          cell,
         );
       }
       source.update();

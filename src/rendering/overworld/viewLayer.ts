@@ -8,6 +8,7 @@ import { overworldView, VIEW } from './overworldView';
 import { oceanTextureTile, startOceanMotion } from './oceanMotion';
 import { addTerrainMesh } from './terrainMesh';
 import { buildViewTexture } from './viewTiles';
+import { FINE } from './fieldArt';
 
 /** Tiledのbackgroundを保ったまま、フィールド用の見た目レイヤーをSceneへ重ねる。 */
 const FACE_TEXTURE = {
@@ -75,13 +76,15 @@ export function addOverworldViewLayer(
   if (ids.some((tile) => tile >= VIEW.WATER && tile <= VIEW.WATER_GLINT)) startOceanMotion(scene);
   buildFaceTexture(scene, 'cliff');
   buildFaceTexture(scene, 'stairs');
+  // 見た目用の 絵は 1 マス FINE × 16 ドット。レイヤーを 1 / FINE に ちぢめて しく
+  const fineSize = tileSize * FINE;
   const viewMap = scene.make.tilemap({
-    tileWidth: tileSize,
-    tileHeight: tileSize,
+    tileWidth: fineSize,
+    tileHeight: fineSize,
     width: map.width,
     height: map.height,
   });
-  const tiles = viewMap.addTilesetImage('overworld-view', 'overworld-view', tileSize, tileSize, 0, 0, 0);
+  const tiles = viewMap.addTilesetImage('overworld-view', 'overworld-view', fineSize, fineSize, 0, 0, 0);
   if (!tiles) {
     viewMap.destroy();
     return false;
@@ -93,6 +96,7 @@ export function addOverworldViewLayer(
   for (const band of view.bands) {
     const layer = viewMap.createBlankLayer(`view-${band.elevation}`, tiles, 0, band.offsetY);
     if (!layer) continue;
+    layer.setScale(1 / FINE);
     const rows = Array.from({ length: map.height }, (_, y) =>
       band.tiles.slice(y * map.width, (y + 1) * map.width),
     );

@@ -13,6 +13,17 @@
  * 純粋関数（Phaser を 使わない）。知らない 番号は -1（background の 絵を そのまま 見せる）
  */
 import { CLIFF_TILE, PREFECTURE_BORDER_TILE, STAIRS_TILE } from '../../core/world/ground';
+import { REGION_GROUNDS, type RegionGround } from '../../shared/regionTiles';
+
+/** テーマの 地面の 番号 → 見た目の 番号（VIEW.THEME から REGION_GROUNDS の じゅん） */
+const THEME_VIEW = new Map<number, number>(
+  (Object.keys(REGION_GROUNDS) as RegionGround[]).flatMap((g, k) =>
+    REGION_GROUNDS[g].map((t, v) => [t, 120 + k * 2 + v] as const),
+  ),
+);
+/** テーマの 地面の 見た目の 番号（viewTiles.ts が 絵を 描く） */
+export const themeViewTile = (ground: RegionGround, variant: number): number =>
+  120 + (Object.keys(REGION_GROUNDS) as RegionGround[]).indexOf(ground) * 2 + variant;
 
 /** 見た目の タイルの 番号（テクスチャ 'overworld-view' の 中。0 から） */
 export const VIEW = {
@@ -74,8 +85,18 @@ export const VIEW = {
   ORCHARD_LEFT: 101,
   ORCHARD_RIGHT: 102,
   ORCHARD_YOUNG: 103,
+  /**
+   * + 道の しるし：名所エリアの テーマの 地面（481 番 いじょう）の となりの 道。
+   * 草に なじむ ふちの かわりに 細い ふちどり（どの 地面の 上でも 道に 見える）
+   */
+  ROAD_PLAIN: 104,
+  /**
+   * 名所エリアの テーマの 地面（src/shared/regionTiles.ts の REGION_GROUNDS の じゅん に 2 まいずつ）。
+   * 2.5 次元（terrainMesh）は 見た目用の 絵しか 使わないので、テーマの 地面も ここに 入れる
+   */
+  THEME: 120,
 } as const;
-export const VIEW_COUNT = 104;
+export const VIEW_COUNT = 140;
 
 export interface ViewOptions {
   /** マップの mapLook が 'natural' */
@@ -151,8 +172,11 @@ export function viewTileAt(
       return r % 4 === 0 ? VIEW.ASH2 : VIEW.ASH;
     case 162:
       return VIEW.STEAM;
-    case 163:
-      return VIEW.ROAD + mask((n) => n === 163);
+    case 163: {
+      const road = mask((n) => n === 163);
+      const themed = [at(0, -1), at(1, 0), at(0, 1), at(-1, 0)].some((n) => THEME_VIEW.has(n));
+      return (themed ? VIEW.ROAD_PLAIN : VIEW.ROAD) + road;
+    }
     case PREFECTURE_BORDER_TILE:
       return VIEW.PREFECTURE_BORDER;
     case CLIFF_TILE:
@@ -179,7 +203,7 @@ export function viewTileAt(
     case 156:
       return VIEW.FARM_GOLD;
     default:
-      return -1;
+      return THEME_VIEW.get(t) ?? -1;
   }
 }
 

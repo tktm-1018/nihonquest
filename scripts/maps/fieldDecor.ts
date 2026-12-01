@@ -9,8 +9,11 @@
  */
 import { SP } from '../../src/shared/specialTiles.js';
 import type { FieldLook } from '../data/mapLooks.js';
-import type { LonLat } from '../data/geo.js';
-import { addStreet, isStreetObject } from './fieldStreet.js';
+import { STRUCTURE_OPEN, type LonLat, type StructureKind } from '../data/geo.js';
+import { addStreet, isStreetObject, undoStreet } from './fieldStreet.js';
+import { regionIdAt, undoGround, unifyGround } from './regionThemes.js';
+import { addTerraces, undoTerraces } from './terraces.js';
+import { REGION_DECOR } from '../../src/shared/regionTiles.js';
 
 interface Prop {
   name: string;
@@ -61,7 +64,7 @@ const FARM = new Set([155, 156]);
 const ORCHARD = new Set([157, 158]);
 const BLOCK = 3;
 /** 前に 足した 物の しるし（はずすときに 使う） */
-const OWN_PROPS = ['mapLook', 'compass', 'geoNames', 'decorBlocked', 'ridgeWidened'];
+const OWN_PROPS = ['mapLook', 'compass', 'geoNames', 'decorBlocked', 'ridgeWidened', 'groundUnified'];
 /** エリアの さかいの 山なみ（scaffold-maps.ts の TILE.W） */
 const RIDGE = 159;
 
@@ -97,12 +100,23 @@ export function decorateField(
     bg[i] = t;
     col[i] = 0;
   }
+  // 通り（建物・道・石だたみ）→ エリアの 地面 の じゅんに もどす（足した じゅんの ぎゃく）
+  const terraceLayerId = undoTerraces(map, bg, col);
+  undoStreet(map, bg, col);
+  undoGround(map.properties?.find((p) => p.name === 'groundUnified')?.value, bg);
   map.properties = map.properties?.filter((p) => !OWN_PROPS.includes(p.name));
   // 番号は 前と 同じに する（何回 足しなおしても ファイルが かわらない）
   const oldDecorId = layer('decor')?.id;
   map.layers = map.layers.filter((l) => l.name !== 'decor');
   objectLayer.objects = (objectLayer.objects ?? []).filter((o) => o.type !== 'signpost' && !isStreetObject(o));
   const objects = objectLayer.objects;
+  // 名所エリアの 建物：絵が ほとんど 透明な マスは 通れる（STRUCTURE_OPEN。前に 作った マップも なおす）
+  for (const o of objects) {
+    if (o.type !== 'structure') continue;
+    const kind = o.properties?.find((p) => p.name === 'kind')?.value as StructureKind | undefined;
+    for (const [ox, oy] of kind ? (STRUCTURE_OPEN[kind] ?? []) : [])
+      col[(Math.floor(o.y / 16) + oy) * w + Math.floor(o.x / 16) + ox] = 0;
+  }
   map.nextobjectid = Math.max(0, ...objects.map((o) => o.id)) + 1;
 
   const cellOf = (o: TiledObject) => Math.floor(o.y / 16) * w + Math.floor(o.x / 16);
@@ -133,11 +147,22 @@ export function decorateField(
     blocked.push(i);
   };
 
+  // ───── 名所エリアの 地面を そろえる（道・海・さかいの 山なみ は のぞく） ─────
+  const themeGrid = look.regionThemes ? regionGrid(map) : null;
+  const groundUnified = themeGrid ? unifyGround(w, h, bg, themeGrid, look.regionThemes!) : [];
+
   // ───── 町の 通り（建物・道・町の 人。山なみ・道しるべ・かざりより 先に 場所を とる） ─────
   if (look.street) {
     const grid = regionGrid(map);
     const regionAt = (x: number, y: number) => grid?.rows[y]?.[x] ?? '';
     addStreet({ map, bg, col, decor, objects, regionAt }, prefIdOf(map), look.street);
+  }
+
+  // ───── 高さの ある 段々（2.5 次元の 見どころ。通りの あと、山なみ・かざりの 前に 場所を とる） ─────
+  if (look.terraces?.length) {
+    const grid = regionGrid(map);
+    const regionAt = (x: number, y: number) => (grid ? regionIdAt(grid, x, y) : '');
+    addTerraces(map, bg, col, objects, regionAt, look.terraces, terraceLayerId);
   }
 
   // ───── さかいの 山なみを ぎざぎざに（となりの マスを ところどころ 山に。エリアの 中が 切れる マスは さける） ─────
@@ -161,6 +186,12 @@ export function decorateField(
     }
   }
 
+  const terraceZones = JSON.parse(
+    String(map.properties?.find((p) => p.name === 'terraceZone')?.value ?? '[]'),
+  ) as [number, number, number, number][];
+  const inTerrace = (x: number, y: number) =>
+    terraceZones.some(([x0, y0, x1, y1]) => x >= x0 && x <= x1 && y >= y0 && y <= y1);
+
   // ───── 地面に あわせた かざり ─────
   if (look.decor) {
     for (let i = 0; i < w * h; i++) {
@@ -173,7 +204,21 @@ export function decorateField(
         if (coast && r < 1 / 160) decor[i] = SP.boat;
         continue;
       }
-      if (col[i] === BLOCK || t === ROAD) continue;
+      // 通れない 所・道・段々と その まわりには 置かない
+      if (col[i] === BLOCK || t === ROAD || inTerrace(x, y)) continue;
+      // 名所エリアの テーマの かざり（クリの 木・わらの 山・さくら・ブナ …）
+      const theme = themeGrid ? look.regionThemes![regionIdAt(themeGrid, x, y)] : undefined;
+      if (theme) {
+        for (const [k, d] of theme.decor.entries()) {
+          if (rand(x, y, 20 + k) >= d.rate) continue;
+          const def = REGION_DECOR[d.kind];
+          if (def.block) {
+            if (roomy(i)) putBlock(i, def.id);
+          } else if (!near(i, 1)) decor[i] = def.id;
+          break;
+        }
+        continue;
+      }
       if (FARM.has(t) && r < 1 / 90 && roomy(i)) putBlock(i, SP.scarecrow);
       else if (ORCHARD.has(t) && r < 1 / 45 && roomy(i)) putBlock(i, SP.appleCrate);
       else if (BEACH.has(t) && !near(i, 1)) {
@@ -231,6 +276,8 @@ export function decorateField(
       ),
     });
   if (blocked.length) props.push({ name: 'decorBlocked', type: 'string', value: JSON.stringify(blocked) });
+  if (groundUnified.length)
+    props.push({ name: 'groundUnified', type: 'string', value: JSON.stringify(groundUnified) });
   if (ridgeWidened.length)
     props.push({ name: 'ridgeWidened', type: 'string', value: JSON.stringify(ridgeWidened) });
   map.properties = [...(map.properties ?? []), ...props];

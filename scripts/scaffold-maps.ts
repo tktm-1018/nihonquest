@@ -64,8 +64,8 @@ import {
   type SeedEvent,
   type SeedRegion,
 } from './regions/seedCoordinates.js';
-import { partitionConnectedRegions } from './regions/connectedPartition.js';
-import { applyRegionWalls } from './regions/partitionWalls.js';
+import { planRegions } from './regions/regionPlan.js';
+import { noise, smooth } from './maps/noise.js';
 import { interPrefectureObjectDefinitions } from './maps/interPrefectureObjects.js';
 import { findImmediateArrivalTile, hasImmediateArrivalTile } from './maps/immediateArrival.js';
 import { orientLandBorderLinks } from './maps/landBorderDirections.js';
@@ -108,11 +108,11 @@ const TILESET = {
   name: 'overworld-tiles',
   tilewidth: 16,
   tileheight: 16,
-  tilecount: 480,
+  tilecount: 800,
   columns: 8,
   image: 'overworld-tiles',
   imagewidth: 128,
-  imageheight: 960,
+  imageheight: 1600,
   margin: 0,
   spacing: 0,
 };
@@ -527,34 +527,6 @@ function distanceFrom(land: Land, seed: (c: string) => boolean): Int32Array {
   return d;
 }
 
-/** 0〜1 の まぜかた（RNG を つかわないので、地面を かえても 物の 置き場所は かわらない） */
-function noise(x: number, y: number): number {
-  let h = Math.imul(x + 1, 0x27d4eb2d) ^ Math.imul(y + 1, 0x165667b1);
-  h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
-  return ((h ^ (h >>> 13)) >>> 0) / 0x100000000;
-}
-
-/**
- * なめらかな 0〜1：size マスおきの noise を なめらかに つなぐ（半分の 大きさも 少し まぜる）。
- * これで 分けると まとまりが 四角で なく まるい 形に なる（四角い まとまりは 地図が つぎはぎに 見える）
- */
-function smooth(x: number, y: number, size: number, seed: number): number {
-  const layer = (s: number, k: number) => {
-    const fx = x / s;
-    const fy = y / s;
-    const x0 = Math.floor(fx);
-    const y0 = Math.floor(fy);
-    const ease = (t: number) => t * t * (3 - 2 * t);
-    const tx = ease(fx - x0);
-    const ty = ease(fy - y0);
-    const n = (i: number, j: number) => noise(x0 + i, y0 + j + k);
-    const top = n(0, 0) + (n(1, 0) - n(0, 0)) * tx;
-    const bottom = n(0, 1) + (n(1, 1) - n(0, 1)) * tx;
-    return top + (bottom - top) * ty;
-  };
-  return (layer(size, seed) * 2 + layer(size / 2, seed + 7777)) / 3;
-}
-
 /** 果樹園の ある 県：たはたの ところどころが 果物の 畑（157 = りんご・さくらんぼ、158 = もも・ぶどう） */
 const ORCHARDS: Record<string, number> = {
   aomori: 157,
@@ -762,39 +734,15 @@ function regionPartition(land: Land, prefId: string): RegionPartition | null {
       return Math.floor(y) * land.w + Math.floor(x);
     });
   });
-  // エリアごとの 歩く きょり（関所の 場所を きめる）と、ぜんぶの たねからの きょりで エリアわけ
-  const bfs = (starts: number[]) => {
-    const d = new Int32Array(n).fill(-1);
-    const q = [...starts];
-    for (const s of starts) d[s] = 0;
-    for (let h = 0; h < q.length; h++)
-      for (const j of around(q[h]!))
-        if (d[j] === -1 && land.walk(j)) {
-          d[j] = d[q[h]!]! + 1;
-          q.push(j);
-        }
-    return d;
-  };
-  const dist = seedIdx.map(bfs);
-  const region = partitionConnectedRegions({
+  const { region, gates } = planRegions({
     prefId,
+    file: `${MAPS_DIR}${prefId}-field.json`,
+    ids,
+    width: land.w,
     cellCount: n,
     walkable: (i) => land.label[i] === main,
     around,
-    anchors: seedIdx,
-    requiredAdjacencies: (data.regionGates ?? []).map(
-      ({ between }) => between.map((id) => ids.indexOf(id)) as [number, number],
-    ),
-  });
-  const gates = applyRegionWalls({
-    prefId,
-    ids,
-    region,
-    distances: dist,
-    seedIndexes: seedIdx,
-    protectedIndexes: new Set(seedIdx.flat()),
-    width: land.w,
-    around,
+    seeds: seedIdx,
     gates: data.regionGates ?? [],
   });
   const bossAt = new Map<string, Pt>();
