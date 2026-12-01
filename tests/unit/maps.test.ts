@@ -324,6 +324,29 @@ describe('マップ', () => {
     }
   });
 
+  it('青森のねぶた看板は果樹園段丘から調べられる', () => {
+    const aomori = maps.get('aomori-field')!;
+    const collision = aomori.layers.find((layer) => layer.name === 'collision')!.data!;
+    const elevation = terrainElevationFromObjects(
+      aomori.width,
+      aomori.height,
+      16,
+      aomori.layers.find((layer) => layer.name === 'elevation')?.objects ?? [],
+    );
+    const nebuta = objectsOf(aomori).find((object) => object.name === 'lm_nebuta')!;
+    const signX = Math.floor(nebuta.x / 16);
+    const signY = Math.floor(nebuta.y / 16);
+    const approachX = signX - 1;
+    const approachY = signY;
+    const at = (x: number, y: number) => y * aomori.width + x;
+
+    expect([signX, signY]).toEqual([68, 67]);
+    expect(collision[at(approachX, approachY)]).not.toBe(3);
+    expect(canTraverseElevation(elevationAt(elevation, approachX, approachY), elevationAt(elevation, signX, signY))).toBe(
+      true,
+    );
+  });
+
   it('青森の横道は段丘の高さ判定で通行不能にならない', () => {
     const aomori = maps.get('aomori-field')!;
     const background = aomori.layers.find((layer) => layer.name === 'background')!.data!;

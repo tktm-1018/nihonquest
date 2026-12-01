@@ -1280,7 +1280,7 @@
           "name": "lm_nebuta",
           "type": "landmark",
           "x": 1088,
-          "y": 1024,
+          "y": 1072,
           "width": 16,
           "height": 16,
           "properties": [{ "name": "motifId", "type": "string", "value": "nebuta" }]
