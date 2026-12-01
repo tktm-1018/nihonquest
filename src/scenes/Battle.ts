@@ -1180,7 +1180,7 @@ export class BattleScene extends Phaser.Scene {
       motion: {
         effects: () => this.fx,
         heroAttack: () => this.heroAttack(),
-        partnerAttack: (sprite) => this.partnerTackle(sprite),
+        partnerAttack: (sprite, definition) => this.partnerTackle(sprite, definition),
         stance: (sprite) => attackStance(this, sprite),
         bossEnrage: async () => {
           playSfx('crit');
@@ -1189,7 +1189,7 @@ export class BattleScene extends Phaser.Scene {
           this.bossAura?.enrage();
           await this.flash(this.enemySprite, 0xff3a1a, 3);
         },
-        enemyAttack: (sprite) => this.enemyAttack(sprite),
+        enemyAttack: (sprite, targetId) => this.enemyAttack(sprite, targetId),
         skill: (actorId, enemySide, sprite, stars, targetId, skill, tier, motif) =>
           this.skillMotion(actorId, enemySide, sprite, stars, targetId, skill, tier, motif),
       },
@@ -1280,10 +1280,11 @@ export class BattleScene extends Phaser.Scene {
     return this.state.ally.monsters.find((m) => m.id === id)?.element ?? 'none';
   }
 
-  /** 仲間の「たたかう」：ぴょんと はねて 敵へ たいあたり。もどるのは ダメージの演出と同時 */
-  private async partnerTackle(sp: Sprite): Promise<void> {
+  /** 仲間の「たたかう」：その 仲間だけの こうげき（signatureMoves）か、ぴょんと はねて たいあたり（もどるのは ダメージと 同時） */
+  private async partnerTackle(sp: Sprite, def?: Monster): Promise<void> {
     this.stopBob(sp, this.layout.partner.y);
-    playMonsterAttack(sp);
+    if (await this.fx.sig.tryPlay(def?.id, sp, this.anchorOf(this.state.enemy.id), this.lastMotif))
+      return this.idleBob(sp, this.layout.partner.y);
     // front は 敵の ほうへ 少し とびだして もどる（右おくの 敵までは 行かない）
     const reach = this.front ? this.layout.partner.x + 120 : this.enemyFront + 200;
     await this.fx.hopTo(sp, reach, this.layout.partner.y, 16 * S, 260);
@@ -1292,13 +1293,12 @@ export class BattleScene extends Phaser.Scene {
     });
   }
 
-  /**
-   * 敵の「こうげき」：白く 2 回光ってから、とびかかって ひっかく → つっこんで たいあたり → とびかかって かみつく を じゅんばんに。
-   * ボスは 2 回に 1 回、とびあがって ドシン（画面が ゆれて 地ひびき）。味方に 当たったときの しるしも これで かわる
-   */
-  private async enemyAttack(sp: Sprite): Promise<void> {
-    playMonsterAttack(sp);
+  /** 敵の「こうげき」：白く 光って、その 敵だけの こうげき（signatureMoves）か ひっかく→たいあたり→かみつく（ボスは 2 回に 1 回 ドシン） */
+  private async enemyAttack(sp: Sprite, targetId?: string): Promise<void> {
     await this.flash(sp, 0xffffff, 2);
+    const to = this.anchorOf(targetId ?? this.state.ally.hero.id);
+    const style = await this.fx.sig.tryPlay(this.enemyDef.id, sp, to, this.lastMotif);
+    if (style) return void (this.lastEnemyStyle = style);
     const k = this.enemyAttacks++;
     if (this.state.isBossBattle && k % 2 === 1) {
       this.lastEnemyStyle = 'quake';
@@ -1350,8 +1350,6 @@ export class BattleScene extends Phaser.Scene {
   /**
    * 必殺技：光って ためる（味方は その場で ジャンプ、敵は とびかかる）→ 属性ごとの 動きが あいて（targetId）へ。
    * 自分への 回復・まもり（targetId が 自分）は あいてへ とばさず、自分に 光を あつめるだけ
-   * ※ 以前は あいてを 陣営で きめつけていたので、敵の 回復が 主人公に とび、主人公の 回復が 敵に とび、
-   *   仲間を ねらった 敵の 必殺技も 主人公に 当たって 見えていた
    */
   private async skillMotion(
     actorId: string,

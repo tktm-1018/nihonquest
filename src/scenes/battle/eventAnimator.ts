@@ -51,12 +51,12 @@ export interface BattleEventAnimationPort {
   motion: {
     effects(): Motions;
     heroAttack(): Promise<void>;
-    partnerAttack(sprite: Sprite): Promise<void>;
+    partnerAttack(sprite: Sprite, definition?: Monster): Promise<void>;
     /** モンスターの こうげき・わざの 前の かまえ（<id>.atk の 絵）。もどす 関数を かえす */
     stance(sprite: Sprite): Promise<(() => void) | null>;
     /** ボスが いかって オーラを まとう */
     bossEnrage(): Promise<void>;
-    enemyAttack(sprite: Sprite): Promise<void>;
+    enemyAttack(sprite: Sprite, targetId?: string): Promise<void>;
     skill(
       actorId: string,
       enemySide: boolean,
@@ -146,9 +146,9 @@ export class BattleEventAnimator {
           p.effects.burst(anchor.x, anchor.y, 0xc8f4ff, 'bt.fx.star', 10, 0);
           await p.clock.wait(350);
         } else if (event.command === 'attack') {
-          if (event.side === 'enemy') await p.motion.enemyAttack(sprite);
+          if (event.side === 'enemy') await p.motion.enemyAttack(sprite, targetId);
           else if (sprite === hero) await p.motion.heroAttack();
-          else await p.motion.partnerAttack(sprite);
+          else await p.motion.partnerAttack(sprite, definition);
         }
         unstance?.();
         return;
