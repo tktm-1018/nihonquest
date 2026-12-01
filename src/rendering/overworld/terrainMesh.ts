@@ -26,6 +26,7 @@ import {
   type TerrainBounds,
 } from './terrainMeshGeometry';
 import { VIEW } from './overworldView';
+import { standingDecorGroups, type DecorGroup } from './standingDecor';
 import { isOceanTile, oceanTextureTile, startOceanMotion } from './oceanMotion';
 import { VIEW_COLS } from './viewTiles';
 
@@ -156,6 +157,45 @@ function boundsCoverCamera(
   );
 }
 
+/** 建物・かざりの 影の たての つぶれぐあい（板の 高さの この わりあいで 手前の 地面に のびる） */
+const SHADOW_SQUASH = 0.3;
+/** 影を 右へ ずらす マス数（左上からの 光） */
+const SHADOW_SHIFT = 0.45;
+
+/** まとまりの 絵（'overworld-tiles' から 切りだす。同じ 絵は 1 回だけ 作る） */
+function decorBoardTexture(
+  scene: Phaser.Scene,
+  source: CanvasImageSource & { width: number; height: number },
+  cell: number,
+  group: DecorGroup,
+): string {
+  const key = `decor-board:${group.x1 - group.x0 + 1}x${group.yb - group.yt + 1}:${group.tiles.join(',')}`;
+  if (scene.textures.exists(key)) return key;
+  const columns = group.x1 - group.x0 + 1;
+  const canvas = document.createElement('canvas');
+  canvas.width = columns * cell;
+  canvas.height = (group.yb - group.yt + 1) * cell;
+  const context = canvas.getContext('2d')!;
+  group.tiles.forEach((gid, k) => {
+    if (gid <= 0) return;
+    const sx = ((gid - 1) % 8) * cell;
+    const sy = Math.floor((gid - 1) / 8) * cell;
+    context.drawImage(
+      source,
+      sx,
+      sy,
+      cell,
+      cell,
+      (k % columns) * cell,
+      Math.floor(k / columns) * cell,
+      cell,
+      cell,
+    );
+  });
+  addImage(scene.textures, key, canvas);
+  return key;
+}
+
 /** 画面の 1 ドットに そろえる（ワールド座標を 拡大率で きざむ） */
 const snap = (value: number, zoom: number): number => Math.round(value * zoom) / zoom;
 
@@ -222,13 +262,11 @@ export function addTerrainMesh(
     width: number;
     height: number;
   };
-  const decorMesh = scene.add.mesh(0, 0, 'overworld-tiles').setDepth(-999.5);
   const faceMesh = scene.add.mesh(0, 0, FACE_TEXTURE).setDepth(-999);
   scene.sys.updateList.remove(topMesh);
-  scene.sys.updateList.remove(decorMesh);
   scene.sys.updateList.remove(faceMesh);
   const groundTiles = tileIds.map((tile) => (ORCHARD_TILES.has(tile) ? VIEW.GRASS : tile));
-  for (const mesh of [topMesh, decorMesh, faceMesh]) {
+  for (const mesh of [topMesh, faceMesh]) {
     mesh.hideCCW = false;
     mesh.ignoreDirtyCache = true;
   }
@@ -237,7 +275,9 @@ export function addTerrainMesh(
   let terrainBounds: TerrainBounds | null = null;
   let projectionSize = '';
   let topPoints: Field3dPoint[] = [];
-  let decorPoints: Field3dPoint[] = [];
+  /** 立てた 建物・かざりの 板（見える はんいの ぶんだけ） */
+  let decorBoards: Phaser.GameObjects.Image[] = [];
+  const decorGroups = standingDecorGroups(decorTiles, elevation.width, elevation.height);
   let facePoints: Field3dPoint[] = [];
   /** 崖の 面の 三角形ごとの 向き（カメラから 見て 裏を むく 東西の 面は 描かない） */
   let faceSides: { side: 'south' | 'east' | 'west'; x: number }[] = [];
@@ -265,33 +305,36 @@ export function addTerrainMesh(
     });
     addMeshVertices(topMesh, topPoints, topUv);
 
-    // 建物・かざり：decor の マスを 地面と 同じ 高さの 面に
-    decorPoints = [];
-    const decorUv: number[] = [];
-    const endDX = Math.min(elevation.width, bounds.x + bounds.width);
-    const endDY = Math.min(elevation.height, bounds.y + bounds.height);
+    // 建物・かざり：正面の 下の はしを 地面に 立てた 板（主人公と 同じく 手前・おくの じゅんに かさなる）
+    for (const board of decorBoards) board.destroy();
+    decorBoards = [];
     const cell = decorTexture.width / 8;
-    for (let y = bounds.y; y < endDY; y++)
-      for (let x = bounds.x; x < endDX; x++) {
-        const gid = decorTiles[y * elevation.width + x] ?? 0;
-        if (gid <= 0) continue;
-        const height = elevationAt(elevation, x, y) * ELEVATION_UNIT_PX + 0.01;
-        const [x0, x1, z0, z1] = [x * tileSize, (x + 1) * tileSize, y * tileSize, (y + 1) * tileSize];
-        const nw = { x: x0, height, z: z0 };
-        const ne = { x: x1, height, z: z0 };
-        const sw = { x: x0, height, z: z1 };
-        const se = { x: x1, height, z: z1 };
-        decorPoints.push(nw, sw, ne, ne, sw, se);
-        const col = (gid - 1) % 8;
-        const row = Math.floor((gid - 1) / 8);
-        const inset = cell / 64;
-        const u0 = (col * cell + inset) / decorTexture.width;
-        const u1 = ((col + 1) * cell - inset) / decorTexture.width;
-        const v0 = (row * cell + inset) / decorTexture.height;
-        const v1 = ((row + 1) * cell - inset) / decorTexture.height;
-        decorUv.push(u0, v0, u0, v1, u1, v0, u1, v0, u0, v1, u1, v1);
-      }
-    addMeshVertices(decorMesh, decorPoints, decorUv);
+    for (const group of decorGroups) {
+      if (group.x1 < bounds.x || group.x0 >= bounds.x + bounds.width) continue;
+      if (group.yb < bounds.y || group.yt >= bounds.y + bounds.height) continue;
+      const key = decorBoardTexture(scene, decorTexture, cell, group);
+      const baseZ = (group.yb + 1) * tileSize;
+      const board = scene.add
+        .image(((group.x0 + group.x1 + 1) / 2) * tileSize, baseZ, key)
+        .setOrigin(0.5, 1)
+        .setScale(tileSize / cell)
+        .setDepth(baseZ - 1);
+      // 板の 高さは 下の はしの マスの 地面の 高さ
+      const height = elevationAt(elevation, group.x0, group.yb);
+      board.setData(FIELD_ELEVATION_DATA_KEY, height);
+      // 地面に 落ちる 影：左上からの 光で 右下へ。同じ 形を 上下 さかさに、たてに つぶして 黒く うすく
+      // （手前の 地面に 落ちる ので 立って いる ことが わかる。人は 影の 上を 歩く）
+      const shadow = scene.add
+        .image(board.x + tileSize * SHADOW_SHIFT, baseZ, key)
+        .setOrigin(0.5, 0)
+        .setFlipY(true)
+        .setScale(tileSize / cell, (tileSize / cell) * SHADOW_SQUASH)
+        .setTintFill(0x1a1428)
+        .setAlpha(0.22)
+        .setDepth(baseZ - 2);
+      shadow.setData(FIELD_ELEVATION_DATA_KEY, height);
+      decorBoards.push(shadow, board);
+    }
 
     facePoints = geometry.faces.flatMap((triangle) => triangle.vertices);
     faceSides = geometry.faces.map((triangle) => ({ side: triangle.side, x: triangle.vertices[0].x }));
@@ -346,7 +389,6 @@ export function addTerrainMesh(
     const projectedPoint = { x: 0, y: 0, depth: 0, scale: 0 };
     for (const [mesh, points] of [
       [topMesh, topPoints],
-      [decorMesh, decorPoints],
       [faceMesh, facePoints],
     ] as const) {
       mesh.setPosition(centerX, centerZ);
@@ -475,7 +517,7 @@ export function addTerrainMesh(
     scene.events.off(Phaser.Scenes.Events.RENDER, restoreBillboards);
     restoreBillboards();
     topMesh.destroy();
-    decorMesh.destroy();
+    for (const board of decorBoards) board.destroy();
     faceMesh.destroy();
     for (const prop of props) prop.image.destroy();
   });
