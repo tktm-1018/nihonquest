@@ -65,6 +65,17 @@ const GROUND_ART: Record<Exclude<RegionGround, 'paving'>, (r: Rect, v: number) =
     }
     if (v) tufts(r, 7, 5, NQ.green);
   },
+  // 草原：みどりの 草に こい 草の 葉、ときどき クローバー
+  meadow: (r, v) => {
+    r(0, 0, 16, 16, NQ.leaf);
+    tufts(r, 71 + v, 9, NQ.green);
+    dots(r, 73 + v, 6, NQ.lime, 1, L);
+    if (v)
+      for (const [x, y] of scatter(75, 3)) {
+        r(x, y, 1, 1, NQ.green);
+        r(x + 0.5, y, 0.5, 0.5, NQ.lime);
+      }
+  },
   // こがね色の 田んぼ：みのった いねの 列
   paddy: (r, v) => {
     r(0, 0, 16, 16, NQ.ochre);

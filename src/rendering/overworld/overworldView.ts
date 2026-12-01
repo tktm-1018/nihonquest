@@ -96,7 +96,7 @@ export const VIEW = {
    */
   THEME: 120,
 } as const;
-export const VIEW_COUNT = 140;
+export const VIEW_COUNT = 144;
 
 export interface ViewOptions {
   /** マップの mapLook が 'natural' */

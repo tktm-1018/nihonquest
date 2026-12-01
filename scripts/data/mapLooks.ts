@@ -141,9 +141,9 @@ export const FIELD_LOOKS: Record<string, FieldLook> = {
     regionThemes: {
       // ねぶたの 町：石だたみ・金魚ねぶたの ちょうちん
       nebuta: { ground: 'paving', decor: [{ kind: 'kingyo', rate: 1 / 30 }] },
-      // 三内丸山：縄文の むらの 土・クリの 木・土器
+      // 三内丸山：草原の 縄文の むら・クリの 木・土器
       sannai: {
-        ground: 'jomon',
+        ground: 'meadow',
         decor: [
           { kind: 'chestnut', rate: 1 / 14 },
           { kind: 'jomonPot', rate: 1 / 40 },

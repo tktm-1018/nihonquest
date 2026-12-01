@@ -28,6 +28,8 @@ export const REGION_GROUNDS = {
   ash: [741, 742],
   /** 岬の 草と 岩（大間崎） */
   cape: [743, 744],
+  /** 草原（三内丸山。2026-12-02「砂っぽい 地面を 草原に」） */
+  meadow: [764, 765],
 } as const;
 export type RegionGround = keyof typeof REGION_GROUNDS;
 
@@ -46,6 +48,7 @@ export const REGION_GROUND_KIND: Record<
   lawn: 'grass',
   ash: 'mountain',
   cape: 'beach',
+  meadow: 'grass',
 };
 
 /** エリアの かざり（1 マス。block なら 通れない） */
@@ -92,7 +95,7 @@ export const REGION_DECOR = {
 export type RegionDecor = keyof typeof REGION_DECOR;
 
 /** いちばん 大きい 番号（タイルセットの 800 まいに おさまるか テストで しらべる） */
-export const REGION_TILE_LAST = 763;
+export const REGION_TILE_LAST = 765;
 
 /** 番号 → 地面の 性質（エリアの 地面の タイル） */
 export const REGION_GROUND_OF_TILE: ReadonlyMap<number, (typeof REGION_GROUND_KIND)[RegionGround]> = new Map(
