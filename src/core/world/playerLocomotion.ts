@@ -15,7 +15,11 @@ interface LocomotionBase {
 }
 
 export type LocomotionState =
-  | ({ phase: 'idle' } & LocomotionBase)
+  /**
+   * carryMs：1 マス 歩き おわった ときに あまった 時間。つぎの フレームで すぐ 歩きだせば つぎの 1 歩に ひきつぐ
+   * （ひきつがないと マスの さかいで 1 フレーム とまり、歩きが がくがく する）。歩かなければ つぎの advance で きえる
+   */
+  | ({ phase: 'idle'; carryMs?: number } & LocomotionBase)
   | ({ phase: 'turning'; elapsedMs: number } & LocomotionBase)
   | ({
       phase: 'stepping';
@@ -71,8 +75,10 @@ function advance(state: LocomotionState, deltaMs: number): LocomotionResult {
     case 'stepping': {
       const progress = clampProgress(state.progress + delta / STEP_DURATION_MS);
       if (progress < 1) return { state: { ...state, progress }, events: [] };
+      const carryMs = Math.min(STEP_DURATION_MS, (state.progress - 1) * STEP_DURATION_MS + delta);
+      const idle = createLocomotionState(state.facing, otherFoot(state.leadFoot));
       return {
-        state: createLocomotionState(state.facing, otherFoot(state.leadFoot)),
+        state: carryMs > 0 ? { ...idle, phase: 'idle', carryMs } : idle,
         events: [
           {
             type: 'footPlanted',
@@ -98,6 +104,11 @@ function advance(state: LocomotionState, deltaMs: number): LocomotionResult {
         events: [{ type: 'bumped', direction: state.facing }],
       };
     }
+    case 'idle':
+      // あまった 時間は つぎの フレームで 歩きださなければ すてる
+      return state.carryMs
+        ? unchanged(createLocomotionState(state.facing, state.leadFoot))
+        : unchanged(state);
     default:
       return unchanged(state);
   }
@@ -149,7 +160,8 @@ export function dispatchLocomotion(state: LocomotionState, command: LocomotionCo
       facing: state.facing,
       from,
       to,
-      progress: 0,
+      // つづけて 歩く ときは まえの 1 歩で あまった 時間から はじめる（マスの さかいで とまらない）
+      progress: state.phase === 'idle' && state.carryMs ? state.carryMs / STEP_DURATION_MS : 0,
       leadFoot: state.leadFoot,
     },
     events: [

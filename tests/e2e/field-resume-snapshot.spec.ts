@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { completeNewGameSetup } from './newGame';
 
@@ -182,7 +183,14 @@ test('削除済みマップのセーブは現エリアの field 既定 spawn へ
   await expect
     .poll(() => page.evaluate(() => window.__nq.registry.get('game').progress.currentMap))
     .toBe('aomori-field');
-  await expect(page.locator('#game-root canvas')).toHaveAttribute('data-player-tile', '61,69', {
-    timeout: 30_000,
-  });
+  // 開始地点は マップの spawn（マップを 作りなおしても マス番号を 書きなおさない）
+  const map = JSON.parse(readFileSync(new URL('../../maps/aomori-field.json', import.meta.url), 'utf8')) as {
+    layers: { objects?: { name: string; x: number; y: number }[] }[];
+  };
+  const spawn = map.layers.flatMap((layer) => layer.objects ?? []).find((object) => object.name === 'spawn')!;
+  await expect(page.locator('#game-root canvas')).toHaveAttribute(
+    'data-player-tile',
+    `${Math.floor(spawn.x / 16)},${Math.floor(spawn.y / 16)}`,
+    { timeout: 30_000 },
+  );
 });

@@ -502,7 +502,10 @@ test('敗北後はフィールドの出発地点へ戻り、導入演出を再�
   await page.waitForTimeout(1_000);
   await page.getByRole('button', { name: 'メニュー' }).click();
   await page.getByRole('button', { name: 'がくしゅう' }).click();
-  await expect(page.getByRole('region', { name: 'がくしゅうロードマップ' })).toBeVisible();
+  // 「がくしゅう」は 技の 全体図（.nq-roadmap-atlas）か、ロードマップ（全体図の データが ない とき）
+  await expect(
+    page.locator('.nq-roadmap-atlas').or(page.getByRole('region', { name: 'がくしゅうロードマップ' })),
+  ).toBeVisible();
 });
 
 test('fade 完了がなく連打されても fallback で一度だけ町へ移動する', async ({ page }) => {
@@ -543,7 +546,10 @@ test('にほんちずで移動した後に入力が戻る', async ({ page }) => 
   await page.waitForTimeout(700);
   await page.getByRole('button', { name: 'メニュー' }).click();
   await page.getByRole('button', { name: 'がくしゅう' }).click();
-  await expect(page.getByRole('region', { name: 'がくしゅうロードマップ' })).toBeVisible();
+  // 「がくしゅう」は 技の 全体図（.nq-roadmap-atlas）か、ロードマップ（全体図の データが ない とき）
+  await expect(
+    page.locator('.nq-roadmap-atlas').or(page.getByRole('region', { name: 'がくしゅうロードマップ' })),
+  ).toBeVisible();
 });
 
 test('名所はキーとタップを重ねても一度だけ始まり、閉じた後に移動できる', async ({ page }) => {

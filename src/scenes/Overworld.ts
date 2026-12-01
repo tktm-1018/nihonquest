@@ -721,7 +721,10 @@ export class OverworldScene extends Phaser.Scene {
       if (!this.michiruGuide.update(this.michiru, this.playerTile(), delta, time))
         positionMichiruFollower(this.michiru, this.player, this.facing, time, delta);
     }
-    if (advancedMovement) return;
+    // 1 マス 歩き おわった フレームでも、つづけて 歩ける（会話・戦い・移動が はじまって いない）なら
+    // この フレームの うちに つぎの 1 歩を はじめる（マスの さかいで 動きが でこぼこ しない）
+    const continueNow = advancedMovement && !this.busy && !this.inBattle && this.playerLocomotion.continuing;
+    if (advancedMovement && !continueNow) return;
 
     this.updateWanderingNpcs(time);
     this.syncContextAction();
@@ -740,7 +743,11 @@ export class OverworldScene extends Phaser.Scene {
     this.game.canvas.dataset.lastMovement = decision.kind;
     const command = locomotionCommandFromDecision(dir, this.playerTile(), decision);
     if (command) {
+      const continuing = this.playerLocomotion.continuing;
       this.applyLocomotion(this.playerLocomotion.dispatch(command));
+      // つづけて 歩く ときは この フレームの 分も すぐ 進める（マスの さかいで 1 フレーム とまらない）
+      if (continuing && !advancedMovement && this.playerLocomotion.phase === 'stepping')
+        this.applyLocomotion(this.playerLocomotion.advance(delta));
       if (
         decision.kind === 'blocked' &&
         this.playerLocomotion.phase === 'bumping' &&

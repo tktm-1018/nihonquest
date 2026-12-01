@@ -43,6 +43,11 @@ export class PlayerLocomotionController {
     return this.state.facing;
   }
 
+  /** 1 マス 歩き おわった ばかりで、あまった 時間を つぎの 1 歩に ひきつげる */
+  get continuing(): boolean {
+    return this.state.phase === 'idle' && !!this.state.carryMs;
+  }
+
   get moving(): boolean {
     return this.phase === 'turning' || this.phase === 'stepping' || this.phase === 'bumping';
   }

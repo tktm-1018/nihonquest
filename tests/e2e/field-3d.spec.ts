@@ -29,6 +29,13 @@ test('field terrain and billboards stay projected across camera movement', async
             'texture' in child &&
             (child as Phaser.GameObjects.Image).texture?.key === 'overworld-3d-orchard-props',
         ).length,
+        // 建物・かざり（decor）を のせた 立体の 面（青森は 果樹園を エリアの 地面に そろえた ので こちらで みる）
+        decorVertices: scene.children.list
+          .filter(
+            (child): child is Phaser.GameObjects.Mesh =>
+              child.type === 'Mesh' && (child as Phaser.GameObjects.Mesh).texture.key === 'overworld-tiles',
+          )
+          .reduce((total, mesh) => total + mesh.vertices.length, 0),
         meshes: scene.children.list
           .filter((child): child is Phaser.GameObjects.Mesh => child.type === 'Mesh')
           .map((mesh) => ({
@@ -67,16 +74,32 @@ test('field terrain and billboards stay projected across camera movement', async
         new Promise<{ moved: boolean; scaled: boolean }>((resolve) => {
           const game = (window as unknown as { __nq: Phaser.Game }).__nq;
           const scene = game.scene.getScene('Overworld');
-          const marker = scene.children.list.find(
-            (child): child is Phaser.GameObjects.Image =>
-              child.type === 'Image' && (child as Phaser.GameObjects.Image).texture.key === 'fld.icon.town',
-          );
+          // 青森は 町が フィールドの 通りに なった（町の 入口の しるしが ない）ので、そばの 名所の 看板で みる
+          const player = (scene as Phaser.Scene & { player: Phaser.GameObjects.Sprite }).player;
+          const marker = scene.children.list
+            .filter(
+              (child): child is Phaser.GameObjects.Image =>
+                child.type === 'Image' &&
+                ['fld.icon.town', 'fld.sign', 'fld.sign.todo', 'fld.sign.done'].includes(
+                  (child as Phaser.GameObjects.Image).texture.key,
+                ),
+            )
+            .sort(
+              (a, b) =>
+                Math.hypot(a.x - player.x, a.y - player.y) - Math.hypot(b.x - player.x, b.y - player.y),
+            )[0];
           if (!marker) return resolve({ moved: false, scaled: false });
           const before = { x: marker.x, y: marker.y, scaleX: marker.scaleX, scaleY: marker.scaleY };
+          // 大きさは 1/16 きざみ（画面の まん中に 近いと 1 の まま）。投影された 大きさが 正しい 値かを みる
           scene.events.once('prerender', () =>
             resolve({
               moved: marker.x !== before.x || marker.y !== before.y,
-              scaled: marker.scaleX !== before.scaleX || marker.scaleY !== before.scaleY,
+              scaled:
+                Number.isFinite(marker.scaleX) &&
+                marker.scaleX > 0 &&
+                Math.abs(
+                  Math.round((marker.scaleX / before.scaleX) * 16) - (marker.scaleX / before.scaleX) * 16,
+                ) < 1e-6,
             }),
           );
         }),
@@ -89,7 +112,7 @@ test('field terrain and billboards stay projected across camera movement', async
   const pixel = await rightCenterPixel();
   expect(pixel.red + pixel.green + pixel.blue).toBeGreaterThan(40);
   expect(await projectedTownMarker()).toEqual({ moved: true, scaled: true });
-  expect(before.orchardProps).toBeGreaterThan(0);
+  expect(before.orchardProps + before.decorVertices).toBeGreaterThan(0);
   await page.evaluate(() => {
     const game = (window as unknown as { __nq: Phaser.Game }).__nq;
     const renderer = game.renderer as Phaser.Renderer.WebGL.WebGLRenderer;
@@ -257,6 +280,7 @@ test('field terrain and billboards stay projected across camera movement', async
           frames: number;
           terrainP95Ms: number;
           vertices: number;
+          decorVertices: number;
           cameraOffsetP95Px: number;
           meshRebuilds: number;
         };
@@ -270,7 +294,13 @@ test('field terrain and billboards stay projected across camera movement', async
       return {
         frames: Math.max(0, frames - 2),
         terrainP95Ms: sortedTerrain[Math.floor((sortedTerrain.length - 1) * 0.95)] ?? 0,
-        vertices: meshes.reduce((total, mesh) => total + mesh.vertices.length, 0),
+        // 地面（と 崖）の 頂点。建物・かざり（'overworld-tiles' の 面）は 別に かぞえる
+        vertices: meshes
+          .filter((mesh) => mesh.texture.key !== 'overworld-tiles')
+          .reduce((total, mesh) => total + mesh.vertices.length, 0),
+        decorVertices: meshes
+          .filter((mesh) => mesh.texture.key === 'overworld-tiles')
+          .reduce((total, mesh) => total + mesh.vertices.length, 0),
         cameraOffsetP95Px: sortedCameraOffsets[Math.floor((sortedCameraOffsets.length - 1) * 0.95)] ?? 0,
         meshRebuilds,
       };
@@ -288,6 +318,7 @@ test('field terrain and billboards stay projected across camera movement', async
           frames: number;
           terrainP95Ms: number;
           vertices: number;
+          decorVertices: number;
           cameraOffsetP95Px: number;
           meshRebuilds: number;
         };
@@ -297,6 +328,7 @@ test('field terrain and billboards stay projected across camera movement', async
   expect(frameTiming.frames).toBeGreaterThan(40);
   expect(frameTiming.terrainP95Ms).toBeLessThan(15);
   expect(frameTiming.vertices).toBeLessThan(6_500);
+  expect(frameTiming.decorVertices).toBeLessThan(3_000);
   expect(frameTiming.cameraOffsetP95Px).toBeLessThan(2);
   expect(frameTiming.meshRebuilds).toBeLessThanOrEqual(4);
 

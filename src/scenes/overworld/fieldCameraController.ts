@@ -63,7 +63,9 @@ export class PhaserFieldCameraController implements FieldCameraController {
     this.camera.setBounds(bounds.x, bounds.y, bounds.width, bounds.height);
     this.camera.setZoom(FIELD_CAMERA_ZOOM);
     this.camera.setRotation(0);
-    this.camera.setRoundPixels(true);
+    // Phaser の roundPixels は スクロールを ワールドの 1 ドットに 切りすてる（拡大が 整数で ない ときは 描画にも きかない）。
+    // 拡大 2.4 倍では オフに して、cameraScrollForPoint が 画面の 1 ドットに そろえる
+    this.camera.setRoundPixels(Number.isInteger(FIELD_CAMERA_ZOOM));
     if (this.player) this.startFollow();
   }
 

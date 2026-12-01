@@ -85,10 +85,22 @@ function harness(): TestHarness {
 const bounds = { x: 0, y: 0, width: 2_000, height: 2_000 };
 
 describe('cameraScrollForPoint', () => {
-  it('rounds centered 960x540 scroll after applying 3x zoom', () => {
-    expect(
-      cameraScrollForPoint({ x: 500.4, y: 400.6 }, { width: 960, height: 540, zoom: 3 }, bounds),
-    ).toEqual({ x: 20, y: 131 });
+  it('rounds centered 960x540 scroll to the screen-pixel grid after applying 3x zoom', () => {
+    const scroll = cameraScrollForPoint({ x: 500.4, y: 400.6 }, { width: 960, height: 540, zoom: 3 }, bounds);
+    // 画面の 1 ドット（1/3）に そろう。なめらかに 歩く 主人公が 画面の 上で ゆれない
+    expect(scroll.x * 3).toBe(Math.round(scroll.x * 3));
+    expect(scroll.y * 3).toBe(Math.round(scroll.y * 3));
+    expect(scroll.x).toBeCloseTo(61 / 3);
+    expect(scroll.y).toBeCloseTo(392 / 3);
+  });
+
+  it('keeps a walking player at the same screen pixel with a fractional zoom', () => {
+    const viewport = { width: 960, height: 540, zoom: 2.4 };
+    // Phaser の カメラは まん中（scroll + 画面の はば / 2）を 中心に 拡大する
+    const offset = (x: number) => (x - cameraScrollForPoint({ x, y: 1_000 }, viewport, bounds).x - 480) * 2.4;
+    const xs = Array.from({ length: 20 }, (_, k) => 500 + k * 2.4 * 0.731);
+    // 画面の まん中（480）から 0.5 ドット いないに いる（前は 1 ドット いじょう 左右に ゆれた）
+    for (const x of xs) expect(Math.abs(offset(x))).toBeLessThanOrEqual(0.5);
   });
 
   it('clamps the rounded target at every map edge', () => {
@@ -124,7 +136,7 @@ describe('PhaserFieldCameraController', () => {
     expect(camera.setBounds).toHaveBeenCalledWith(0, 0, 2_000, 2_000);
     expect(camera.setZoom).toHaveBeenCalledWith(FIELD_CAMERA_ZOOM);
     expect(camera.setRotation).toHaveBeenCalledWith(0);
-    expect(camera.setRoundPixels).toHaveBeenCalledWith(true);
+    expect(camera.setRoundPixels).toHaveBeenCalledWith(Number.isInteger(FIELD_CAMERA_ZOOM));
     const expected = cameraScrollForPoint(
       player,
       { width: 960, height: 540, zoom: FIELD_CAMERA_ZOOM },
@@ -146,7 +158,12 @@ describe('PhaserFieldCameraController', () => {
     player.x = 620;
     player.y = 503;
 
-    expect(camera.setScroll).toHaveBeenLastCalledWith(36, 130);
+    const locked = cameraScrollForPoint(
+      { x: 516, y: 400 },
+      { width: 960, height: 540, zoom: FIELD_CAMERA_ZOOM },
+      bounds,
+    );
+    expect(camera.setScroll).toHaveBeenLastCalledWith(locked.x, locked.y);
     expect(camera.startFollow).not.toHaveBeenCalled();
   });
 
@@ -171,7 +188,8 @@ describe('PhaserFieldCameraController', () => {
     expect(camera.pan).toHaveBeenLastCalledWith(650.2, 450.8, 180, 'Linear', true, expect.any(Function));
     calls.panCallbacks[1]!(camera, 1, 490.2, 360.8);
     await returning;
-    expect(camera.setScroll).toHaveBeenLastCalledWith(170, 181);
+    const back = cameraScrollForPoint(player, { width: 960, height: 540, zoom: FIELD_CAMERA_ZOOM }, bounds);
+    expect(camera.setScroll).toHaveBeenLastCalledWith(back.x, back.y);
     expect(camera.startFollow).not.toHaveBeenCalled();
     expect(camera.setBounds).not.toHaveBeenCalled();
     expect(camera.setZoom).not.toHaveBeenCalled();

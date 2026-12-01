@@ -15,12 +15,20 @@ async function pulseDirection(
     ];
     const field = window.__nq.scene.getScene('Overworld') as unknown as {
       fieldInput: { setTouchDirection(direction: 'right' | 'up' | 'left' | 'down' | null): void };
+      playerLocomotion: { phase: string };
+      events: { on(event: string, fn: () => void): void; off(event: string, fn: () => void): void };
     };
     await new Promise<void>((resolve) => {
       let timeout = 0;
+      // 歩きはじめた フレームで はなす（おしつづけると マスの さかいで つづけて 歩く）
+      const release = () => {
+        if (field.playerLocomotion.phase === 'stepping') field.fieldInput.setTouchDirection(null);
+      };
+      field.events.on('postupdate', release);
       const finish = () => {
         observer.disconnect();
         window.clearTimeout(timeout);
+        field.events.off('postupdate', release);
         field.fieldInput.setTouchDirection(null);
         resolve();
       };
@@ -54,8 +62,10 @@ async function walk(
       await player.evaluate((canvas) => delete (canvas as HTMLElement).dataset.lastMovement);
       await pulseDirection(page, key);
       decision = await player.getAttribute('data-last-movement');
-      sawExpected ||= decision === expected;
       moved = (await player.getAttribute('data-player-tile')) !== before;
+      // つづけて 歩く ときは 1 歩 おわった フレームで つぎの 判定が 入る（行きどまりなら blocked に かわる）ので、
+      // move は 実際に 1 マス 動いた ことで みる
+      sawExpected ||= decision === expected || (expected === 'move' && moved);
     }
     expect(sawExpected, `移動判定 ${expected}（${before} から ${key}）`).toBe(true);
     if (expected === 'move') expect(moved, `${before} から ${key} で実際に移動する`).toBe(true);

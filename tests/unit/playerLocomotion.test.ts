@@ -92,7 +92,8 @@ describe('player locomotion runtime', () => {
     expect(expectPhase(secondStarted.state, 'stepping').leadFoot).toBe('b');
 
     const second = advanceLocomotion(secondStarted.state, 160);
-    expect(second.state).toEqual({ phase: 'idle', facing: 'right', leadFoot: 'a' });
+    // 歩きおわりで あまった 時間（carryMs）は つぎの 1 歩に ひきつぐ
+    expect(second.state).toMatchObject({ phase: 'idle', facing: 'right', leadFoot: 'a' });
     expect(second.events.map((event) => ('leadFoot' in event ? event.leadFoot : null))).toEqual(['b', 'b']);
   });
 
@@ -136,14 +137,29 @@ describe('player locomotion runtime', () => {
     });
   });
 
+  it('carries the leftover time into the next step so walking does not pause at tile borders', () => {
+    const started = dispatchLocomotion(createLocomotionState('right'), step);
+    const completed = advanceLocomotion(started.state, STEP_DURATION_MS + 5);
+    expect(completed.state).toMatchObject({ phase: 'idle', carryMs: 5 });
+    const next = dispatchLocomotion(completed.state, {
+      type: 'step',
+      direction: 'right',
+      from: { x: 2, y: 2 },
+      to: { x: 3, y: 2 },
+    });
+    expect(next.state).toMatchObject({ phase: 'stepping', progress: 5 / STEP_DURATION_MS });
+  });
+
   it('clamps progress and emits completion events only once for a large frame delta', () => {
     const started = dispatchLocomotion(createLocomotionState('right'), step);
     const completed = advanceLocomotion(started.state, 10_000);
     expect(completed.state.phase).toBe('idle');
     expect(completed.events.map((event) => event.type)).toEqual(['footPlanted', 'stepCompleted']);
 
+    // あまった 時間は 1 マスぶんまで。歩きださなければ つぎの advance で きえる
+    expect(completed.state).toMatchObject({ phase: 'idle', carryMs: STEP_DURATION_MS });
     const after = advanceLocomotion(completed.state, 10_000);
-    expect(after.state).toBe(completed.state);
+    expect(after.state).toEqual({ phase: 'idle', facing: 'right', leadFoot: 'b' });
     expect(after.events).toEqual([]);
   });
 });
