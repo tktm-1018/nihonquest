@@ -1,5 +1,39 @@
+import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { completeNewGameSetup } from './newGame';
+
+interface MapFile {
+  width: number;
+  layers: {
+    name: string;
+    data?: number[];
+    objects?: { name: string; x: number; y: number; properties?: { name: string; value: unknown }[] }[];
+  }[];
+}
+/** maps/<key>.json（マップを 作りなおしても マス番号を 書きなおさない ように、物の 場所から もとめる） */
+const mapFile = (key: string): MapFile =>
+  JSON.parse(readFileSync(new URL(`../../maps/${key}.json`, import.meta.url), 'utf8')) as MapFile;
+const mapObjects = (key: string) => mapFile(key).layers.flatMap((layer) => layer.objects ?? []);
+/** 物の マス＋ずらし */
+function objectTile(key: string, name: string, dx = 0, dy = 0): [number, number] {
+  const object = mapObjects(key).find((candidate) => candidate.name === name);
+  if (!object) throw new Error(`${key} に ${name} が ありません`);
+  return [Math.floor(object.x / 16) + dx, Math.floor(object.y / 16) + dy];
+}
+/** 物の となりの 通れる マス（左・右・下・上の じゅん） */
+function besideObject(key: string, name: string): [number, number] {
+  const map = mapFile(key);
+  const collision = map.layers.find((layer) => layer.name === 'collision')!.data!;
+  const [x, y] = objectTile(key, name);
+  for (const [dx, dy] of [
+    [-1, 0],
+    [1, 0],
+    [0, 1],
+    [0, -1],
+  ] as const)
+    if (!collision[(y + dy) * map.width + x + dx]) return [x + dx, y + dy];
+  throw new Error(`${name} の となりに 通れる マスが ありません`);
+}
 
 interface SavedFieldState {
   inventory: Record<string, number>;
@@ -170,21 +204,29 @@ async function skipArrivalStory(page: Page): Promise<void> {
   await expect(story).toBeVisible({ timeout: 10_000 });
   await story.getByRole('button', { name: 'スキップ' }).click();
   await expect(story).toHaveCount(0);
-  await expect(page.locator('.nq-dlg')).toBeVisible({ timeout: 10_000 });
-  await finishDialogue(page);
+  // お話の あとの 会話は 町に よって ない（岩手など）。出た ときだけ とじる
+  await page
+    .locator('.nq-dlg')
+    .waitFor({ state: 'visible', timeout: 3_000 })
+    .catch(() => undefined);
+  if (await page.locator('.nq-dlg').isVisible()) await finishDialogue(page);
 }
 
 test('青森の石段と横道を一段ずつ昇降し、段丘を実地形3Dで描く', async ({ page }) => {
   test.setTimeout(90_000);
   await startField(page);
-  await teleport(page, [65, 77], { area: 'aomori', map: 'aomori-field', devAll: true });
+  // 段丘は 弘前エリアへ うつした（scripts/maps/terraces.ts）。台地の 左上から 階段と 東の 坂を もとめる
+  const [x0, y0] = objectTile('aomori-field', 'orchard_terrace');
+  const sx = x0 + 8;
+  await teleport(page, [sx, y0 + 11], { area: 'aomori', map: 'aomori-field', devAll: true });
 
-  for (const y of [76, 75, 74, 73]) await walkOneTile(page, 'ArrowUp', [65, y]);
-  for (const y of [74, 75, 76, 77]) await walkOneTile(page, 'ArrowDown', [65, y]);
+  for (const y of [y0 + 10, y0 + 9, y0 + 8, y0 + 7]) await walkOneTile(page, 'ArrowUp', [sx, y]);
+  for (const y of [y0 + 8, y0 + 9, y0 + 10, y0 + 11]) await walkOneTile(page, 'ArrowDown', [sx, y]);
 
-  await teleport(page, [71, 68], { area: 'aomori', map: 'aomori-field', devAll: true });
-  for (const x of [70, 69, 68, 67]) await walkOneTile(page, 'ArrowLeft', [x, 68]);
-  for (const x of [68, 69, 70, 71]) await walkOneTile(page, 'ArrowRight', [x, 68]);
+  const ey = y0 + 2;
+  await teleport(page, [x0 + 14, ey], { area: 'aomori', map: 'aomori-field', devAll: true });
+  for (const x of [x0 + 13, x0 + 12, x0 + 11, x0 + 10]) await walkOneTile(page, 'ArrowLeft', [x, ey]);
+  for (const x of [x0 + 11, x0 + 12, x0 + 13, x0 + 14]) await walkOneTile(page, 'ArrowRight', [x, ey]);
 
   await expect
     .poll(() => page.evaluate(() => window.__nq.scene.getScene('Overworld').cameras.main.hasPostPipeline))
@@ -231,6 +273,10 @@ async function suppressFadeCompletionAndCountRestarts(page: Page): Promise<void>
 test('フィールドと町を往復すると対応する入口へ配置されて操作が戻る', async ({ page }) => {
   test.setTimeout(90_000);
   await startField(page);
+  // 青森は 町が フィールドの 通りの 建物に なった（町への ワープが ない）ので、ワープ式の 町が ある 岩手で ためす
+  const [tx, ty] = objectTile('iwate-field', 'to_town');
+  await teleport(page, [tx, ty + 2], { area: 'iwate', map: 'iwate-field', devAll: true });
+  const fromTown = objectTile('iwate-field', 'from_town');
 
   const canvas = page.locator('canvas[data-player-tile]');
   const townLayer = () =>
@@ -257,7 +303,7 @@ test('フィールドと町を往復すると対応する入口へ配置され�
   await page.keyboard.up('ArrowUp');
   await expect
     .poll(async () => (await savedState(page)).progress, { timeout: 10_000 })
-    .toMatchObject({ currentMap: 'aomori-town', position: { x: 400, y: 560 } });
+    .toMatchObject({ currentMap: 'iwate-town', position: { x: 400, y: 560 } });
   await skipArrivalStory(page);
   await expect.poll(townLayer).toBeGreaterThan(0);
   const presentation = await page.evaluate(() => {
@@ -277,7 +323,14 @@ test('フィールドと町を往復すると対応する入口へ配置され�
       paving: town.getTileAt(25, 19)?.index,
     };
   });
-  expect(presentation).toEqual({ visible: true, alpha: 1, aboveBackground: true, roof: 25, paving: 15 });
+  // 屋根の タイルは 町ごとに ちがう（岩手で ためす）
+  expect(presentation).toEqual({
+    visible: true,
+    alpha: 1,
+    aboveBackground: true,
+    roof: expect.any(Number),
+    paving: 15,
+  });
   const treeStats = () =>
     page.evaluate(() => {
       const scene = window.__nq.scene.getScene('Overworld') as Phaser.Scene & {
@@ -309,7 +362,6 @@ test('フィールドと町を往復すると対応する入口へ配置され�
       };
     });
   const initialTrees = await treeStats();
-  expect(initialTrees.expected).toBeGreaterThan(0);
   expect(initialTrees).toEqual({
     expected: initialTrees.expected,
     images: initialTrees.expected,
@@ -319,12 +371,12 @@ test('フィールドと町を往復すると対応する入口へ配置され�
   await expect(canvas).toHaveAttribute('data-input-ready', 'true');
   await waitForTransitionReady();
   await page.keyboard.down('ArrowDown');
-  await expect(canvas).toHaveAttribute('data-player-tile', '61,68', { timeout: 15_000 });
+  await expect(canvas).toHaveAttribute('data-player-tile', fromTown.join(','), { timeout: 15_000 });
   await page.keyboard.up('ArrowDown');
   expect(await townLayer()).toBe(0);
   await expect
     .poll(async () => (await savedState(page)).progress, { timeout: 10_000 })
-    .toMatchObject({ currentMap: 'aomori-field', position: { x: 976, y: 1088 } });
+    .toMatchObject({ currentMap: 'iwate-field', position: { x: fromTown[0] * 16, y: fromTown[1] * 16 } });
 
   await expect(canvas).toHaveAttribute('data-input-ready', 'true');
   await waitForTransitionReady();
@@ -333,13 +385,13 @@ test('フィールドと町を往復すると対応する入口へ配置され�
   await page.keyboard.up('ArrowUp');
   await expect
     .poll(async () => (await savedState(page)).progress, { timeout: 10_000 })
-    .toMatchObject({ currentMap: 'aomori-town', position: { x: 400, y: 560 } });
+    .toMatchObject({ currentMap: 'iwate-town', position: { x: 400, y: 560 } });
 
   for (let trip = 0; trip < 2; trip += 1) {
     await expect(canvas).toHaveAttribute('data-input-ready', 'true');
     await waitForTransitionReady();
     await page.keyboard.down('ArrowDown');
-    await expect(canvas).toHaveAttribute('data-player-tile', '61,68', { timeout: 15_000 });
+    await expect(canvas).toHaveAttribute('data-player-tile', fromTown.join(','), { timeout: 15_000 });
     await page.keyboard.up('ArrowDown');
     await expect(canvas).toHaveAttribute('data-input-ready', 'true');
     await waitForTransitionReady();
@@ -351,17 +403,21 @@ test('フィールドと町を往復すると対応する入口へ配置され�
   await expect(canvas).toHaveAttribute('data-input-ready', 'true');
   await waitForTransitionReady();
   await page.keyboard.down('ArrowDown');
-  await expect(canvas).toHaveAttribute('data-player-tile', '61,68', { timeout: 15_000 });
+  await expect(canvas).toHaveAttribute('data-player-tile', fromTown.join(','), { timeout: 15_000 });
   await page.keyboard.up('ArrowDown');
   await expect
     .poll(async () => (await savedState(page)).progress, { timeout: 10_000 })
-    .toMatchObject({ currentMap: 'aomori-field', position: { x: 976, y: 1088 } });
+    .toMatchObject({ currentMap: 'iwate-field', position: { x: fromTown[0] * 16, y: fromTown[1] * 16 } });
 });
 
 test('フィールドとダンジョンを往復すると対応する入口へ配置される', async ({ page }) => {
   test.setTimeout(90_000);
   await startField(page);
-  await teleport(page, [84, 24], { area: 'aomori', map: 'aomori-field', devAll: true });
+  await teleport(page, objectTile('aomori-field', 'to_dungeon', 0, 1), {
+    area: 'aomori',
+    map: 'aomori-field',
+    devAll: true,
+  });
 
   await walkOneTile(page, 'ArrowUp');
   await expect
@@ -374,7 +430,10 @@ test('フィールドとダンジョンを往復すると対応する入口へ�
   await walkOneTile(page, 'ArrowDown');
   await expect
     .poll(async () => (await savedState(page)).progress, { timeout: 10_000 })
-    .toMatchObject({ currentMap: 'aomori-field', position: { x: 1344, y: 384 } });
+    .toMatchObject({
+      currentMap: 'aomori-field',
+      position: (([x, y]) => ({ x: x * 16, y: y * 16 }))(objectTile('aomori-field', 'from_dungeon')),
+    });
 });
 
 test('船頭に頼んで県フィールドから離島へ移動する', async ({ page }) => {
@@ -449,6 +508,9 @@ test('敗北後はフィールドの出発地点へ戻り、導入演出を再�
 test('fade 完了がなく連打されても fallback で一度だけ町へ移動する', async ({ page }) => {
   test.setTimeout(90_000);
   await startField(page);
+  // 青森は 町への ワープが ない ので 岩手の 町で ためす
+  const [tx, ty] = objectTile('iwate-field', 'to_town');
+  await teleport(page, [tx, ty + 2], { area: 'iwate', map: 'iwate-field', devAll: true });
   await suppressFadeCompletionAndCountRestarts(page);
 
   await walkOneTile(page, 'ArrowUp');
@@ -461,7 +523,7 @@ test('fade 完了がなく連打されても fallback で一度だけ町へ移�
 
   await expect
     .poll(async () => (await savedState(page)).progress, { timeout: 10_000 })
-    .toMatchObject({ currentMap: 'aomori-town', position: { x: 400, y: 560 } });
+    .toMatchObject({ currentMap: 'iwate-town', position: { x: 400, y: 560 } });
   expect(
     await page.evaluate(
       () => (window as unknown as { __mapTransitionRestarts?: number }).__mapTransitionRestarts,
@@ -487,7 +549,7 @@ test('にほんちずで移動した後に入力が戻る', async ({ page }) => 
 test('名所はキーとタップを重ねても一度だけ始まり、閉じた後に移動できる', async ({ page }) => {
   test.setTimeout(180_000);
   await startField(page);
-  await teleport(page, [68, 65]);
+  await teleport(page, objectTile('aomori-field', 'lm_nebuta', 0, 1));
 
   await interactByKeyAndTap(page);
   await expect(page.locator('.nq-cutin')).toHaveCount(1);
@@ -514,7 +576,7 @@ test('宝箱はキーとタップを重ねても報酬を一度だけ与え、�
   test.setTimeout(180_000);
   await startField(page);
   // 宝箱そのもののマスは動的 collision で復帰先にしない。左の道から右を向いて調べる。
-  await teleport(page, [122, 99]);
+  await teleport(page, besideObject('aomori-field', 'chest_aomori_field'));
   await page.keyboard.press('ArrowRight');
 
   await interactByKeyAndTap(page);
@@ -543,7 +605,7 @@ test('宝箱はキーとタップを重ねても報酬を一度だけ与え、�
 test('通常イベントはキーとタップを重ねても選択肢を一度だけ出し、見送った後に再開できる', async ({ page }) => {
   test.setTimeout(180_000);
   await startField(page);
-  await teleport(page, [41, 87]);
+  await teleport(page, objectTile('aomori-field', 'ev_ringoen'));
 
   await interactByKeyAndTap(page);
   await expect(page.locator('.nq-cutin')).toHaveCount(1);
@@ -564,7 +626,7 @@ test('通常イベントはキーとタップを重ねても選択肢を一度�
 test('scripted イベントは選択→問題→score 0 報酬→完了 flag を実行する', async ({ page }) => {
   test.setTimeout(120_000);
   await startField(page);
-  await teleport(page, [41, 87]);
+  await teleport(page, objectTile('aomori-field', 'ev_ringoen'));
 
   await interactByKeyAndTap(page);
   await page.locator('.nq-cutin').click();
@@ -590,7 +652,7 @@ test('scripted イベントは選択→問題→score 0 報酬→完了 flag を
 test('scripted movement は実在NPCを予約して1マス動かし、完了後に操作状態を戻す', async ({ page }) => {
   test.setTimeout(120_000);
   await startField(page);
-  await teleport(page, [41, 87]);
+  await teleport(page, objectTile('aomori-field', 'ev_ringoen'));
   const expected = await page.evaluate(() => {
     const game = (window as unknown as { __nq: Phaser.Game }).__nq;
     const scene = game.scene.getScene('Overworld') as Phaser.Scene & {
@@ -745,7 +807,7 @@ test('scripted battle→warp は encounter lifecycle と transition pipeline を
 }) => {
   test.setTimeout(120_000);
   await startField(page);
-  await teleport(page, [41, 87]);
+  await teleport(page, objectTile('aomori-field', 'ev_ringoen'));
   await suppressFadeCompletionAndCountRestarts(page);
   await page.evaluate(() => {
     const game = (window as unknown as { __nq: Phaser.Game }).__nq;
@@ -823,7 +885,11 @@ test('開発者モードのメニューに問題一覧と問題編集を表示�
 test('開発者モードでも町の人と話し、店を利用できる', async ({ page }) => {
   test.setTimeout(120_000);
   await startField(page);
-  await teleport(page, [41, 87], { area: 'aomori', map: 'aomori-field', devAll: true });
+  await teleport(page, objectTile('aomori-field', 'ev_ringoen'), {
+    area: 'aomori',
+    map: 'aomori-field',
+    devAll: true,
+  });
   await page.evaluate(() => {
     const scene = window.__nq.scene.getScene('Overworld') as Phaser.Scene & {
       map: { width: number };

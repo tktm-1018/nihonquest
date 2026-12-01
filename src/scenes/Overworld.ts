@@ -2366,10 +2366,12 @@ export class OverworldScene extends Phaser.Scene {
     const area = this.currentArea();
     const gs = this.gs();
     if (!area || !gs) return;
-    const firstWild = aomoriFirstWild(this.mapKey, gs);
-    if (firstWild && !suppressed) this.startBattle(firstWild, { type: 'aomori-first-wild' });
-    if (firstWild) return;
     const [x, y] = this.playerTile();
+    // フィールドの 町の 通り（townZone）は モンスターが 出ない（青森の 最初の 戦いも 通りを 出てから）
+    const inTown = inTownZone(this.map.properties, x, y);
+    const firstWild = aomoriFirstWild(this.mapKey, gs);
+    if (firstWild && !suppressed && !inTown) this.startBattle(firstWild, { type: 'aomori-first-wild' });
+    if (firstWild) return;
     const backgroundTile = this.map.getTileAt(x, y, true, 'background')?.index;
     const ground = zoneForMap(this.mapKey) === 'field' ? this.groundHere() : null;
     const result = resolveEncounterStep({
@@ -2388,7 +2390,7 @@ export class OverworldScene extends Phaser.Scene {
       rng: this.rng,
       heroLevel: this.heroLevel(),
       // フィールドの 町の 通り（townZone）は モンスターが 出ない
-      suppressed: suppressed || inTownZone(this.map.properties, x, y),
+      suppressed: suppressed || inTown,
     });
     this.encounterPolicyState = result.state;
     if (result.battle) this.startBattle(result.battle);

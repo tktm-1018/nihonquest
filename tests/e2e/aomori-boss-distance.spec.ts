@@ -1,14 +1,20 @@
 import { expect, test, type Page } from '@playwright/test';
+import { AOMORI_FIRST_WILD_COUNTER } from '../../src/core/progression/battleTutorial';
 import { completeNewGameSetup } from './newGame';
 
-async function pulseDirection(page: Page, key: 'ArrowRight' | 'ArrowUp'): Promise<void> {
+async function pulseDirection(
+  page: Page,
+  key: 'ArrowRight' | 'ArrowUp' | 'ArrowLeft' | 'ArrowDown',
+): Promise<void> {
   await page.evaluate(async (arrow) => {
     const canvas = document.querySelector<HTMLCanvasElement>('canvas[data-player-tile]');
     if (!canvas) throw new Error('フィールドの canvas が見つかりません');
     const before = canvas.dataset.playerTile;
-    const direction = arrow === 'ArrowRight' ? 'right' : 'up';
+    const direction = ({ ArrowRight: 'right', ArrowUp: 'up', ArrowLeft: 'left', ArrowDown: 'down' } as const)[
+      arrow
+    ];
     const field = window.__nq.scene.getScene('Overworld') as unknown as {
-      fieldInput: { setTouchDirection(direction: 'right' | 'up' | null): void };
+      fieldInput: { setTouchDirection(direction: 'right' | 'up' | 'left' | 'down' | null): void };
     };
     await new Promise<void>((resolve) => {
       let timeout = 0;
@@ -34,7 +40,7 @@ async function pulseDirection(page: Page, key: 'ArrowRight' | 'ArrowUp'): Promis
 
 async function walk(
   page: Page,
-  key: 'ArrowRight' | 'ArrowUp',
+  key: 'ArrowRight' | 'ArrowUp' | 'ArrowLeft' | 'ArrowDown',
   tiles: number,
   expected: 'move' | 'regionBoss' = 'move',
 ): Promise<void> {
@@ -57,7 +63,7 @@ async function walk(
 }
 
 async function markIntroductionDone(page: Page): Promise<void> {
-  await page.evaluate(async () => {
+  await page.evaluate(async (firstWild) => {
     const database = await new Promise<IDBDatabase>((resolve, reject) => {
       const request = indexedDB.open('nihonquest');
       request.onerror = () => reject(request.error);
@@ -73,6 +79,8 @@ async function markIntroductionDone(page: Page): Promise<void> {
         state.player.name = 'ハル';
         state.progress.counters['story.prologue'] = 1;
         state.progress.counters['story.hero-identity'] = 1;
+        // 青森の 最初の 戦い（道の ない 所を 歩くと はじまる）は すませて おく
+        state.progress.counters[firstWild] = 2;
         delete state.progress.counters['tutorial.battle-basics.pending'];
         if (!state.progress.eventsDone.includes('tutorial.battle-basics'))
           state.progress.eventsDone.push('tutorial.battle-basics');
@@ -83,7 +91,7 @@ async function markIntroductionDone(page: Page): Promise<void> {
       transaction.onerror = () => reject(transaction.error);
     });
     database.close();
-  });
+  }, AOMORI_FIRST_WILD_COUNTER);
 }
 
 test('青森の最初のぬしは開始地点から離れた奥地にいて、ボス影で待ち構える', async ({ page }) => {
@@ -137,10 +145,14 @@ test('青森の最初のぬしは開始地点から離れた奥地にいて、�
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
 
   const player = page.locator('canvas[data-player-tile]');
-  await expect(player).toHaveAttribute('data-player-tile', '61,69');
+  await expect(player).toHaveAttribute('data-player-tile', '78,88');
+  // 町の 通り（建物が ならぶ）を ぬけて ぬしの 下へ（2026-12-01 マップを 縦横 1.3 倍に した あとの 道すじ）
+  await walk(page, 'ArrowLeft', 2);
+  await walk(page, 'ArrowUp', 4);
+  await walk(page, 'ArrowLeft', 1);
   await walk(page, 'ArrowUp', 1);
-  await walk(page, 'ArrowRight', 10);
-  await walk(page, 'ArrowUp', 10);
+  await walk(page, 'ArrowLeft', 5);
+  await walk(page, 'ArrowUp', 8);
 
   await page.screenshot({ path: 'test-results/aomori-remote-boss.png' });
   await walk(page, 'ArrowUp', 1, 'regionBoss');
