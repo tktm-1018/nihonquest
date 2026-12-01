@@ -447,7 +447,7 @@ export function addTerrainMesh(
       const projected = projectField3dPoint(prop.point, fieldCamera);
       prop.image
         .setPosition(snap(centerX + projected.x, camera.zoom), snap(centerZ + projected.y, camera.zoom))
-        .setScale(projected.scale * 0.85)
+        .setScale(0.85)
         .setDepth(prop.point.z);
     }
   };
@@ -491,11 +491,9 @@ export function addTerrainMesh(
         scaleY: child.scaleY,
       });
       const projected = projectField3dPoint(point, fieldCamera);
-      // 画面の 1 ドットに そろえ、大きさは 1/16 きざみ（歩くたびに 絵の ドットが ゆれない）
-      const scale = Math.round(projected.scale * 16) / 16;
-      child
-        .setPosition(snap(centerX + projected.x, camera.zoom), snap(centerZ + projected.y, camera.zoom))
-        .setScale(child.scaleX * scale, child.scaleY * scale);
+      // 立っている 絵は 場所だけ 遠近に あわせ、大きさは かえない（上下に 歩くと 建物などが
+      // 大きく なったり 小さく なったり しない。2026-12-01）。画面の 1 ドットに そろえる
+      child.setPosition(snap(centerX + projected.x, camera.zoom), snap(centerZ + projected.y, camera.zoom));
     }
   };
 
