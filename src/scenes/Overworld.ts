@@ -84,7 +84,7 @@ import { ENCLAVES } from '../core/content/enclaves';
 import type { DialogueLine } from '../ui/dialogue';
 import { AreaMapOverlay, type AreaMapView } from '../ui/field/AreaMap';
 import type { RegionMiniView } from '../ui/field/RegionMiniMap';
-import { AreaTitle, FieldHud, LandmarkCutin } from '../ui/field/FieldUi';
+import { AreaTitle, FieldHud, GeoNameToast, LandmarkCutin } from '../ui/field/FieldUi';
 import { BagOverlay, type BagThing } from '../ui/field/BagOverlay';
 import { bagCells } from '../ui/field/bagLayout';
 import { saveFromFieldMenu } from './overworld/manualSave';
@@ -143,6 +143,8 @@ import { dispatchMapObjects } from './overworld/objectDispatch';
 import { storyInterPrefectureLink } from './overworld/interPrefectureSceneFlow';
 import { PhaserInterPrefectureController } from './overworld/phaserInterPrefectureController';
 import { npcModel, shouldNpcWander, shouldPersistNpcState } from './overworld/npcModel';
+import { geoNameAt, parseSignWays, readMapLook, signText, type MapLook } from './overworld/mapGuides';
+import { addBossMarkerArt } from './overworld/bossMarker';
 import { applyChestReward, chestModel, specialtyChestModel } from './overworld/chestModel';
 import { itemKindPresentation, specialtyRewardLines } from './overworld/treasurePresentation';
 import { movementDecision } from './overworld/movementDecision';
@@ -244,7 +246,7 @@ interface BaseMap extends MapBase {
   tiles: readonly number[];
   objects: TiledObject[];
 }
-type RootName = 'hud' | 'title' | 'fx' | 'dialogue' | 'travel';
+type RootName = 'hud' | 'title' | 'fx' | 'dialogue' | 'travel' | 'toast';
 
 interface FieldTrigger {
   id: string;
@@ -371,6 +373,9 @@ export class OverworldScene extends Phaser.Scene {
   private triggers = new Map<number, FieldTrigger>();
   private insideTrigger: string | null = null;
   private signs = new Map<number, () => Promise<void>>();
+  /** マップの 見た目・方角・地名（scripts/maps/fieldDecor.ts）と、いま 名前を 出している 地形 */
+  private mapLook: MapLook = readMapLook(null);
+  private geoHere: string | null = null;
   private npcs = new Map<number, Npc>();
   private readonly npcObjects = new Map<string, Npc>();
   private chests = new Map<number, Chest>();
@@ -489,6 +494,7 @@ export class OverworldScene extends Phaser.Scene {
     const presentedMap = createMapLayers(this, this.mapKey, this.kind(), TILE);
     if (!presentedMap) return;
     [this.map, this.terrainElevation, this.colLayer] = presentedMap;
+    this.mapLook = readMapLook(this.map.properties);
 
     const objects = this.map.getObjectLayer('objects');
     this.setupObjects(objects);
@@ -529,6 +535,7 @@ export class OverworldScene extends Phaser.Scene {
     });
     this.enterRegion(sx, sy);
     this.insideTrigger = this.triggers.get(this.idx(sx, sy))?.id ?? null;
+    this.geoHere = geoNameAt(this.mapLook.geoNames, sx, sy)?.name ?? null;
 
     const cam = this.cameras.main;
     this.fieldCamera = attachFieldCamera(this, this.player, this.map);
@@ -814,6 +821,7 @@ export class OverworldScene extends Phaser.Scene {
   /** 1 マス歩き終えたときの候補をrouterへ渡し、一件だけ実行する。 */
   private arrive(x: number, y: number): void {
     this.enterRegion(x, y);
+    this.showGeoName(x, y);
     const index = this.idx(x, y);
     const interPrefecture = this.interPrefecture.at(index);
     if (interPrefecture) {
@@ -962,6 +970,7 @@ export class OverworldScene extends Phaser.Scene {
       event: (object, x, y) => this.addEvent(object, x, y, area),
       landmark: (object, x, y) => this.addLandmark(object, x, y, area),
       specialty: (object, x, y) => this.addSpecialty(object, x, y, area),
+      signpost: (object, x, y) => this.addSignpost(object, x, y),
     });
   }
   private addTransition(obj: TiledObject, tx: number, ty: number): void {
@@ -1290,73 +1299,10 @@ export class OverworldScene extends Phaser.Scene {
 
   /** ボスの「？」マーク（光のわっか・足もとの光る輪・立ちのぼる光のつぶ）を出して、そのマスを 通れなくする */
   private bossMarker(tx: number, ty: number, def: Monster): MidBoss {
-    const x = tx * TILE + 8;
-    const y = ty * TILE + 8;
-    const aura = this.add.image(x, y + 5, 'fld.boss.aura').setDepth(2);
-    this.tweens.add({
-      targets: aura,
-      alpha: 0.35,
-      yoyo: true,
-      repeat: -1,
-      duration: 500,
-      ease: 'Stepped',
-      easeParams: [2],
-    });
-    const glow = this.add
-      .image(x, y - 1, 'fld.boss.glow')
-      .setAlpha(0.45)
-      .setDepth(y - 2);
-    this.tweens.add({
-      targets: glow,
-      alpha: 0.2,
-      yoyo: true,
-      repeat: -1,
-      duration: 450,
-      ease: 'Stepped',
-      easeParams: [3],
-    });
-    const halo = this.add.image(x, y - 1, 'fld.boss.halo').setDepth(y - 1);
-    const mark = this.add.image(x, y - 1, 'fld.boss.q').setDepth(y);
-    this.tweens.add({
-      targets: [mark, halo, glow],
-      y: y - 3,
-      yoyo: true,
-      repeat: -1,
-      duration: 500,
-      ease: 'Stepped',
-      easeParams: [2],
-    });
-    this.tweens.add({
-      targets: halo,
-      alpha: 0.4,
-      yoyo: true,
-      repeat: -1,
-      duration: 350,
-      ease: 'Stepped',
-      easeParams: [2],
-    });
-    // 光のつぶが、ときどき足もとから立ちのぼって消える
-    const sparks = this.time.addEvent({
-      delay: 260,
-      loop: true,
-      callback: () => {
-        const s = this.add
-          .image(x + this.rng.int(-9, 9), y + this.rng.int(-2, 5), 'fld.boss.spark')
-          .setDepth(y + 1);
-        this.tweens.add({
-          targets: s,
-          y: s.y - 16,
-          alpha: 0,
-          duration: 700,
-          ease: 'Stepped',
-          easeParams: [7],
-          onComplete: () => s.destroy(),
-        });
-      },
-    });
+    const { parts, sparks } = addBossMarkerArt(this, tx * TILE + 8, ty * TILE + 8, this.rng);
     const i = this.idx(tx, ty);
     this.blocked.add(i);
-    return { tile: i, def, parts: [aura, glow, halo, mark], sparks };
+    return { tile: i, def, parts, sparks };
   }
   private addEvent(obj: TiledObject, tx: number, ty: number, area: Area | undefined): void {
     const ev = area?.events.find((e) => e.trigger.map === this.mapKey && e.trigger.objectName === obj.name);
@@ -1796,15 +1742,50 @@ export class OverworldScene extends Phaser.Scene {
   }
 
   /** まだ開かない入口に乗った理由を伝える。 */
-  private async talkLocked(tile: number): Promise<void> {
+  private talkLocked(tile: number): Promise<void> {
+    const key =
+      this.lockedGates.get(tile) === 'regionBosses' ? 'field.regionBossesRemain' : 'field.secretLocked';
+    return this.notice(t(key), 'miss');
+  }
+
+  /** 1 まいの 文を 読む（読みおわるまで 動けない） */
+  private async notice(text: string, sfx: Parameters<typeof playSfx>[0] = 'select'): Promise<void> {
     if (this.busy) return;
     this.busy = true;
     this.standStill();
-    playSfx('miss');
-    const key =
-      this.lockedGates.get(tile) === 'regionBosses' ? 'field.regionBossesRemain' : 'field.secretLocked';
-    await this.talk([{ text: t(key) }]);
+    playSfx(sfx);
+    await this.talk([{ text }]);
     this.busy = false;
+  }
+
+  /** 道しるべ：話しかけると 行き先の 向き（↑ ○○エリアの ぬし ／ ← りんごの町 など）を 読む */
+  private addSignpost(obj: TiledObject, tx: number, ty: number): void {
+    const i = this.idx(tx, ty);
+    this.add.image(tx * TILE + 8, ty * TILE + 8, 'fld.signpost').setDepth(ty * TILE + 8);
+    this.blocked.add(i);
+    const area = this.currentArea();
+    const names = { town: area?.town?.name ?? t('field.kindTown'), secret: area?.secret?.name };
+    const text = signText(parseSignWays(prop(obj, 'ways')), {
+      ...names,
+      region: (id) => this.regionDef(id)?.name,
+    });
+    this.signs.set(i, async () => {
+      if (this.busy) return;
+      this.busy = true;
+      this.standStill();
+      playSfx('select');
+      await this.talk([{ text }]);
+      this.busy = false;
+    });
+  }
+
+  /** 山・湖・海などに 近づいたら、画面の 上に 地形の 名前を 小さく 出す（同じ 所では くり返さない） */
+  private showGeoName(x: number, y: number): void {
+    const spot = geoNameAt(this.mapLook.geoNames, x, y);
+    if ((spot?.name ?? null) === this.geoHere) return;
+    this.geoHere = spot?.name ?? null;
+    const kind = spot ? t(`field.geoKind.${spot.kind}`) : '';
+    if (spot) void this.show('toast', (done) => h(GeoNameToast, { kind, name: spot.name, onDone: done }));
   }
 
   // ───────────────────────── 町の人・宝箱 ─────────────────────────
@@ -2468,7 +2449,7 @@ export class OverworldScene extends Phaser.Scene {
   }
 
   private cleanupTransientUi(): void {
-    for (const name of ['title', 'fx', 'dialogue', 'travel'] as const) render(null, this.root(name));
+    for (const name of ['title', 'fx', 'dialogue', 'travel', 'toast'] as const) render(null, this.root(name));
   }
 
   /** DOM の部品を出して、閉じられるまで待つ */
@@ -3121,6 +3102,7 @@ export class OverworldScene extends Phaser.Scene {
       area: this.currentArea(),
       game: this.gs(),
       revealAll: this.devAll(),
+      compass: this.kind() === 'field' && this.mapLook.compass,
     });
   }
 

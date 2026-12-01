@@ -60,10 +60,14 @@ export function addOverworldViewLayer(
   buildEntranceIcons(scene);
   const background = map.getLayer('background');
   if (!background) return false;
+  // マップの mapLook が 'natural'（scripts/maps/fieldDecor.ts）なら さかいの 山なみ・すそを 自然に
+  const props = Array.isArray(map.properties) ? (map.properties as { name?: string; value?: unknown }[]) : [];
+  const natural = props.some((p) => p.name === 'mapLook' && p.value === 'natural');
   const ids = overworldView(
     background.data.flatMap((row) => row.map((tile) => tile.index)),
     map.width,
     map.height,
+    { natural },
   );
   const blockedTiles =
     map.getLayer('collision')?.data.flatMap((row) => row.map((tile) => tile.index > 0)) ?? [];

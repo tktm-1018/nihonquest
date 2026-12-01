@@ -421,6 +421,25 @@
     "roadmapAttackTargetEffect": "わざが あたって あいてが たえたら、{chance}%で あいての{stat}が{turns}ターン {n}倍[ばい]。"
   },
   "field": {
+    "sign": {
+      "title": "みちしるべ だ。",
+      "region": "つぎの エリア",
+      "boss": "{name}の ぬし",
+      "bossAny": "エリアの ぬし",
+      "dungeon": "ダンジョン",
+      "secret": "くらい いりぐち",
+      "port": "みなと",
+      "landmark": "めいしょ ★"
+    },
+    "geoKind": {
+      "mountain": "やま",
+      "lake": "みずうみ",
+      "sea": "うみ",
+      "peninsula": "はんとう",
+      "cape": "みさき",
+      "river": "かわ"
+    },
+    "compassNorth": "きた",
     "notebook": {
       "companionEmpty": "いまは まちがいが ないよ。",
       "doorTitle": "◀　まちがいノート",
