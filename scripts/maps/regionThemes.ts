@@ -1,12 +1,19 @@
 /**
- * 名所エリアの テーマ（scripts/data/mapLooks.ts の FieldLook.regionThemes。いまは 青森だけ）。
+ * 名所エリアの テーマ（scripts/data/mapLooks.ts の FieldLook.regionThemes。書いて いない エリアは autoThemes.ts）。
  *  - 地面：エリアの 中の 陸を 1 しゅるいに そろえる（道・海・湖・さかいの 山なみ・ゆけむり は のぞく）。
  *    2 しゅるいの もようを 場所で まぜる（同じ 絵が ならばない）
  *  - かざり：名所らしい 物（クリの 木・わらの 山・さくら・ブナ …）を まく
  * かえた マスは もとの 地面を groundUnified に のこし、つぎに よぶ ときは まず もとに もどす（何回 よんでも 同じ）。
  */
 import type { RegionTheme } from '../data/mapLooks.js';
-import { REGION_GROUNDS } from '../../src/shared/regionTiles.js';
+import { REGION_GROUNDS, type RegionGround } from '../../src/shared/regionTiles.js';
+
+/** テーマの 絵の ない 地面（もとの フィールドの タイルで そろえる）：山の 地面・果樹園 */
+const BASE_GROUNDS = { mountain: [151, 152], orchard: [157, 158] } as const;
+/** エリアの テーマの 地面 */
+export type ThemeGround = RegionGround | keyof typeof BASE_GROUNDS;
+const groundTiles = (g: ThemeGround): readonly [number, number] =>
+  g in BASE_GROUNDS ? BASE_GROUNDS[g as keyof typeof BASE_GROUNDS] : REGION_GROUNDS[g as RegionGround];
 
 /**
  * そろえない 地面：海・湖（3）・さかいの 山なみ（159）・恐山の ゆけむり（162）・道（163）、
@@ -49,8 +56,8 @@ export function unifyGround(
     for (let x = 0; x < w; x++) {
       const i = y * w + x;
       const theme = themes[regionIdAt(grid, x, y)];
-      if (!theme || KEEP.has(bg[i]!)) continue;
-      const [a, b] = REGION_GROUNDS[theme.ground];
+      if (!theme || KEEP.has(bg[i]!) || theme.keep?.includes(bg[i]!)) continue;
+      const [a, b] = groundTiles(theme.ground);
       // 2 つめの もようは ゆっくり かわる まとまりで ときどき（ばらばらの 点に しない）
       const t = rand(Math.floor(x / 3), Math.floor(y / 3), 11) < 0.22 && rand(x, y, 12) < 0.7 ? b : a;
       if (bg[i] === t) continue;

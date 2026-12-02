@@ -11,6 +11,7 @@ import { SP } from '../../src/shared/specialTiles.js';
 import type { FieldLook } from '../data/mapLooks.js';
 import { STRUCTURE_OPEN, type LonLat, type StructureKind } from '../data/geo.js';
 import { addStreet, isStreetObject, undoStreet } from './fieldStreet.js';
+import { autoThemes, encounterGrounds } from './autoThemes.js';
 import { regionIdAt, undoGround, unifyGround } from './regionThemes.js';
 import { addTerraces, undoTerraces } from './terraces.js';
 import { REGION_DECOR } from '../../src/shared/regionTiles.js';
@@ -148,8 +149,10 @@ export function decorateField(
   };
 
   // ───── 名所エリアの 地面を そろえる（道・海・さかいの 山なみ は のぞく） ─────
-  const themeGrid = look.regionThemes ? regionGrid(map) : null;
-  const groundUnified = themeGrid ? unifyGround(w, h, bg, themeGrid, look.regionThemes!) : [];
+  // 書いて いない エリアは 地形から 自動で きめる（autoThemes.ts。全県の エリアを そろえる）
+  const themeGrid = regionGrid(map);
+  const themes = themeGrid ? { ...autoThemes(w, h, bg, themeGrid, encounterGrounds(prefIdOf(map))), ...look.regionThemes } : null;
+  const groundUnified = themeGrid && themes ? unifyGround(w, h, bg, themeGrid, themes) : [];
 
   // ───── 町の 通り（建物・道・町の 人。山なみ・道しるべ・かざりより 先に 場所を とる） ─────
   if (look.street) {
@@ -193,12 +196,13 @@ export function decorateField(
     terraceZones.some(([x0, y0, x1, y1]) => x >= x0 && x <= x1 && y >= y0 && y <= y1);
 
   // ───── 地面に あわせた かざり ─────
-  if (look.decor) {
+  if (look.decor || themes) {
     for (let i = 0; i < w * h; i++) {
       const [x, y] = xy(i);
       const t = bg[i]!;
       const r = rand(x, y, 1);
       if (t === WATER) {
+        if (!look.decor) continue;
         // 岸から 2〜3 マスの 海に 漁船
         const coast = [-3, 3].some((d) => inside(x + d, y) && bg[y * w + x + d] !== WATER);
         if (coast && r < 1 / 160) decor[i] = SP.boat;
@@ -207,7 +211,7 @@ export function decorateField(
       // 通れない 所・道・段々と その まわりには 置かない
       if (col[i] === BLOCK || t === ROAD || inTerrace(x, y)) continue;
       // 名所エリアの テーマの かざり（クリの 木・わらの 山・さくら・ブナ …）
-      const theme = themeGrid ? look.regionThemes![regionIdAt(themeGrid, x, y)] : undefined;
+      const theme = themeGrid && themes ? themes[regionIdAt(themeGrid, x, y)] : undefined;
       if (theme) {
         for (const [k, d] of theme.decor.entries()) {
           if (rand(x, y, 20 + k) >= d.rate) continue;
@@ -219,6 +223,7 @@ export function decorateField(
         }
         continue;
       }
+      if (!look.decor) continue;
       if (FARM.has(t) && r < 1 / 90 && roomy(i)) putBlock(i, SP.scarecrow);
       else if (ORCHARD.has(t) && r < 1 / 45 && roomy(i)) putBlock(i, SP.appleCrate);
       else if (BEACH.has(t) && !near(i, 1)) {

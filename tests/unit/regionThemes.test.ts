@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { TiledJson } from '../../scripts/maps/fieldDecor';
 import { FIELD_LOOKS } from '../../scripts/data/mapLooks';
@@ -49,5 +49,36 @@ describe('青森の 名所エリアの テーマ', () => {
           expect(col[(o.y / 16 + y) * w + o.x / 16 + x], `${o.name} ${x},${y}`).toBe(open ? 0 : 3);
         }
     }
+  });
+});
+
+describe('全県の エリアの 地面（2026-12-02「エリアで 画面を 統一」）', () => {
+  /** 道・海・さかい・県境・段々・砂浜・岸 は そろえない */
+  const SKIP = new Set([...KEEP_GROUND, 147, 148, 153, 154]);
+  const files = readdirSync(new URL('../../maps/', import.meta.url)).filter((f) =>
+    /^[a-z]+-field\.json$/.test(f),
+  );
+
+  it.each(files)('%s：どの エリアも 地面の もようが 2 まいで ほぼ うまる', (file) => {
+    const map = JSON.parse(readFileSync(new URL(`../../maps/${file}`, import.meta.url), 'utf8')) as TiledJson;
+    const raw = map.properties?.find((p) => p.name === 'regions')?.value;
+    if (typeof raw !== 'string') return;
+    const { ids, rows } = JSON.parse(raw) as { ids: string[]; rows: string[] };
+    const bg = map.layers.find((l) => l.name === 'background')!.data!;
+    ids.forEach((id, k) => {
+      const count = new Map<number, number>();
+      let all = 0;
+      rows.forEach((row, y) =>
+        [...row].forEach((ch, x) => {
+          const t = bg[y * map.width + x]!;
+          if (ch.charCodeAt(0) - 97 !== k || SKIP.has(t)) return;
+          count.set(t, (count.get(t) ?? 0) + 1);
+          all++;
+        }),
+      );
+      const [a = 0, b = 0] = [...count.values()].sort((p, q) => q - p);
+      // エリアの 足りない 県だけ、出現表の ある 地面（山・森）を のこすので 7 わり
+      expect((a + b) / Math.max(1, all), `${file} ${id}`).toBeGreaterThanOrEqual(0.7);
+    });
   });
 });

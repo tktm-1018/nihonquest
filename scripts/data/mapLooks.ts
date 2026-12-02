@@ -7,7 +7,8 @@
  * 緯度経度は geo.ts と 同じ [経度, 緯度]。
  */
 import type { LonLat } from './geo.js';
-import type { RegionDecor, RegionGround } from '../../src/shared/regionTiles.js';
+import type { RegionDecor } from '../../src/shared/regionTiles.js';
+import type { ThemeGround } from '../maps/regionThemes.js';
 import type { TerraceLook } from '../maps/terraces.js';
 
 /** 町に 足す 名物 */
@@ -125,7 +126,9 @@ export interface FieldLook {
 
 /** 名所エリアの テーマ：地面と、まく かざり（rate は 1 マスごとに 置く わりあい） */
 export interface RegionTheme {
-  ground: RegionGround;
+  ground: ThemeGround;
+  /** そろえずに のこす 地面の タイル（自動の テーマ：砂浜・岸 など。その 地面の モンスターが 出なく ならない よう） */
+  keep?: readonly number[];
   decor: { kind: RegionDecor; rate: number }[];
 }
 
