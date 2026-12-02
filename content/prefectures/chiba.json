@@ -84,6 +84,12 @@
   ],
   "regions": [
     {
+      "id": "chiba-capital",
+      "name": "千葉市[ちばし]エリア",
+      "motifs": [],
+      "start": true
+    },
+    {
       "id": "chiba-hokuso",
       "name": "千葉[ちば]・北総[ほくそう]エリア",
       "motifs": [
@@ -92,7 +98,6 @@
         "noda-shoyu",
         "chiba-nashi"
       ],
-      "start": true,
       "boss": {
         "monsterId": "chiba-kousui-hime",
         "level": 24
@@ -126,6 +131,13 @@
     }
   ],
   "regionGates": [
+    {
+      "between": [
+        "chiba-capital",
+        "chiba-hokuso"
+      ],
+      "openedBy": "chiba-capital"
+    },
     {
       "between": [
         "chiba-hokuso",

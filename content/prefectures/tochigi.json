@@ -84,6 +84,12 @@
   ],
   "regions": [
     {
+      "id": "tochigi-capital",
+      "name": "宇都宮市[うつのみやし]エリア",
+      "motifs": [],
+      "start": true
+    },
+    {
       "id": "utsunomiya-kenou",
       "name": "宇都宮[うつのみや]・県央[けんおう]エリア",
       "motifs": [
@@ -91,7 +97,6 @@
         "kanpyo",
         "utsunomiya-gyoza"
       ],
-      "start": true,
       "boss": {
         "monsterId": "tochigi-gyozamurai",
         "level": 22
@@ -126,6 +131,13 @@
     }
   ],
   "regionGates": [
+    {
+      "between": [
+        "tochigi-capital",
+        "utsunomiya-kenou"
+      ],
+      "openedBy": "tochigi-capital"
+    },
     {
       "between": [
         "utsunomiya-kenou",

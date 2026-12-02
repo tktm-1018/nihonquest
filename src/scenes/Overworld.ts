@@ -71,6 +71,8 @@ import {
   midBossFlag,
   motifStamp,
   regionBossDefeated,
+  regionGateOpen,
+  isCapitalRegion,
   regionBossFlag,
 } from '../core/progression/route';
 import { developerTravelActive, toggleDeveloperTravel } from '../core/progression/developerTravel';
@@ -1180,7 +1182,7 @@ export class OverworldScene extends Phaser.Scene {
   /** 関所が ひらいているか（ぬしを たおした。開発者モードでは いつでも） */
   private gateOpen(g: RegionGate): boolean {
     const area = this.currentArea();
-    return this.devAll() || (!!area && regionBossDefeated(this.gs()?.progress, area.id, g.openedBy));
+    return this.devAll() || (!!area && regionGateOpen(this.gs()?.progress, area, g.openedBy));
   }
   private addRegionGate(obj: TiledObject, tx: number, ty: number): void {
     const between = String(prop(obj, 'between') ?? '').split(',') as [string, string];
@@ -2396,8 +2398,8 @@ export class OverworldScene extends Phaser.Scene {
       },
       rng: this.rng,
       heroLevel: this.heroLevel(),
-      // フィールドの 町の 通り（townZone）は モンスターが 出ない
-      suppressed: suppressed || inTown,
+      // フィールドの 町の 通り（townZone）と 県庁所在地の エリアは モンスターが 出ない
+      suppressed: suppressed || inTown || isCapitalRegion(this.regionDef(this.currentRegion)),
     });
     this.encounterPolicyState = result.state;
     if (result.battle) this.startBattle(result.battle);

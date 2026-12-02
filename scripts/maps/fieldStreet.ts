@@ -28,6 +28,7 @@ type Prop = NonNullable<TiledJson['properties']>[number];
 /** background の 番号（fieldArt.ts） */
 const ROAD = 163;
 const LAND = new Set([1, 13, 14, 155, 156, 157, 158]);
+const GRASS = new Set([1, 13, 14]);
 const PAVE = new Set<number>(STREET_PAVING);
 const BLOCK = 3;
 /** お店は 町の 入口から この マス数 いないに 建てる */
@@ -58,8 +59,11 @@ const FILLERS: FillerKind[] = [
 /** 建物の かべぎわに 置く かざりの じゅん */
 const SMALL_PROPS: PropKind[] = ['flowerbed', 'tree', 'vending', 'bench', 'flowerbed', 'tree', 'bench', 'flowerbed'];
 const MAX_LAMPS = 6;
-/** 3：2026-12-02「町が せまくて 動きにくい」→ 建物の あいだを 2 マス あける */
-const PLAN_VERSION = 3;
+/**
+ * 3：2026-12-02「町が せまくて 動きにくい」→ 建物の あいだを 2 マス あける。
+ * 4・5：県庁所在地の エリアが せまい 県は お店だけ 1 マス・0 マスでも よい（とびらの 前は あける）
+ */
+const PLAN_VERSION = 8;
 /** 建物の まわりに あける マス数（となりの 建物とは この 2 ばい いじょう はなれる ことも ある） */
 const GAP = 2;
 
@@ -143,6 +147,8 @@ export function addStreet(ctx: StreetCtx, prefId: string, look: StreetLook): voi
 
   for (const i of plan.roads) setBg(i, ROAD);
   for (const i of plan.paved) setBg(i, STREET_PAVING[(i * 7 + (i >> 3)) % 5 === 0 ? 1 : 0]);
+  /** 通れる まま に した 屋根の かど（あとで どこからも 行けない ものは ふさぐ） */
+  const openCells: number[] = [];
   /** 建物・かざりの 絵を 置き、とびら いがいを 通れなく する */
   const build = ({ kind, x: bx, y: by }: Placed) => {
     const spec = STREET_SPECS[kind];
@@ -155,6 +161,7 @@ export function addStreet(ctx: StreetCtx, prefId: string, look: StreetLook): voi
         // とびらと、絵が ほとんど 透明な マス（屋根の かど など）は 通れる
         const open = spec.open?.some(([ox, oy]) => ox === x && oy === y);
         setCol(i, door || open ? 0 : BLOCK);
+        if (open && !door) openCells.push(i);
       }
   };
   for (const p of plan.fillers) build(p);
@@ -178,6 +185,23 @@ export function addStreet(ctx: StreetCtx, prefId: string, look: StreetLook): voi
   }
   for (const f of plan.folks)
     obj(f.name, 'npc', f.x, f.y, [s('role', f.role), { name: 'street', type: 'bool', value: true }]);
+  // 建物に かこまれて どこからも 行けない 屋根の かどは ふさぐ
+  if (openCells.length) {
+    const seen = new Uint8Array(w * map.height);
+    const start = at(plan.town[0], plan.town[1]);
+    const queue = [start];
+    seen[start] = 1;
+    for (let q = 0; q < queue.length; q++) {
+      const i = queue[q]!;
+      const x = i % w;
+      for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w])
+        if (j >= 0 && j < seen.length && !seen[j] && col[j] !== BLOCK && bg[j] !== 3) {
+          seen[j] = 1;
+          queue.push(j);
+        }
+    }
+    for (const i of openCells) if (!seen[i]) setCol(i, BLOCK);
+  }
 
   // 通り：建物・かざり・町の 人を かこむ 四角（モンスターが 出ない）
   const all = [...plan.houses, ...plan.fillers];
@@ -215,12 +239,16 @@ function planStreet(ctx: StreetCtx, town: [number, number], look: StreetLook): S
   const reserved = new Set<number>();
   const roads = new Set<number>();
   const isRoad = (i: number) => bg[i] === ROAD || roads.has(i);
-  const ground = (i: number) => LAND.has(bg[i]!) || PAVE.has(bg[i]!);
+  /** 町の エリアだけで お店が 入らない ときは、となりの エリアにも 建てる（townZone も そこまで ひろがる） */
+  let anyRegion = false;
+  // さいごの 手（となりの エリアにも 建てる）の ときは 森・山の 地面にも 建てる
+  const ground = (i: number) => LAND.has(bg[i]!) || PAVE.has(bg[i]!) || (anyRegion && bg[i] !== 3 && bg[i] !== ROAD);
+  const inHome = (x: number, y: number) => regionAt(x, y) === home || (anyRegion && /[a-z]/.test(regionAt(x, y)));
   const buildable = (x: number, y: number) => {
     if (!inside(x, y)) return false;
     const i = at(x, y);
     return (
-      regionAt(x, y) === home &&
+      inHome(x, y) &&
       !nearSpawn(x, y) &&
       ground(i) &&
       !isRoad(i) &&
@@ -236,12 +264,12 @@ function planStreet(ctx: StreetCtx, town: [number, number], look: StreetLook): S
     return !taken.has(i) && col[i] !== BLOCK && (ground(i) || isRoad(i));
   };
   /** 建物が 建てられて、まわり GAP マスが 歩ける（道でも よい。となりの 建物と GAP マス あけて ならべる） */
-  const fits = (kind: StreetKind, bx: number, by: number) => {
+  const fits = (kind: StreetKind, bx: number, by: number, gap = GAP) => {
     const { w: bw, h: bh } = STREET_SPECS[kind];
-    for (let y = by - GAP; y < by + bh + GAP; y++)
-      for (let x = bx - GAP; x < bx + bw + GAP; x++) {
+    for (let y = by - gap; y < by + bh + gap; y++)
+      for (let x = bx - gap; x < bx + bw + gap; x++) {
         const inner = x >= bx && x < bx + bw && y >= by && y < by + bh;
-        if (!(inner ? buildable(x, y) : walk(x, y) && regionAt(x, y) === home)) return false;
+        if (!(inner ? buildable(x, y) : walk(x, y) && inHome(x, y))) return false;
       }
     return true;
   };
@@ -280,27 +308,74 @@ function planStreet(ctx: StreetCtx, town: [number, number], look: StreetLook): S
     return null;
   };
 
+  /** その マスを ふさいでも、町から 歩いて 行ける マスが へらない（ふさいだ マス いがい） */
+  const reachCount = (extra: ReadonlySet<number>) => {
+    const start = at(town[0], town[1]);
+    if (extra.has(start)) return -1;
+    const seen = new Uint8Array(w * h);
+    seen[start] = 1;
+    const queue = [start];
+    for (let q = 0; q < queue.length; q++) {
+      const i = queue[q]!;
+      const x = i % w;
+      const y = (i - x) / w;
+      for (const [dx, dy] of DIRS) {
+        const j = at(x + dx, y + dy);
+        if (!inside(x + dx, y + dy) || seen[j] || extra.has(j) || !walk(x + dx, y + dy)) continue;
+        seen[j] = 1;
+        queue.push(j);
+      }
+    }
+    return queue.length;
+  };
+  const keepsWalkable = (cells: number[]) => {
+    const extra = new Set(cells);
+    const before = reachCount(new Set());
+    let inside0 = 0;
+    for (const i of cells) if (walk(i % w, Math.floor(i / w))) inside0++;
+    // とびらの マスは 通れる
+    return reachCount(extra) >= before - inside0;
+  };
+
   // ───── 1. お店 ─────
   const houses: Placed[] = [];
   // 大きい 建物から 先に 場所を とる（あとの 小さい 建物は すきまに 入る）
   const area = (role: ShopKind) => SHOP_BUILDINGS[role].w * SHOP_BUILDINGS[role].h;
-  const order = (look.shops as ShopKind[]).filter((role) => SHOP_BUILDINGS[role]).sort((a, b) => area(b) - area(a));
+  // お店（shop）は いちばん だいじなので さいしょに 町の エリアに 場所を とる。のこりは 大きい じゅん
+  const order = (look.shops as ShopKind[])
+    .filter((role) => SHOP_BUILDINGS[role])
+    .sort((a, b) => Number(b === 'shop') - Number(a === 'shop') || area(b) - area(a));
   for (const role of order) {
     const spec = SHOP_BUILDINGS[role];
-    // 町の 入口に 近く、道まで みじかい（道ぞいに ならぶ）所を えらぶ
+    // 町の 入口に 近く、道まで みじかい（道ぞいに ならぶ）所を えらぶ。
+    // まわりを 2 マス あけて 建てる。町の エリアが せまくて 入らない ときだけ 1 マス・0 マス（とびらの 前は あける）、
+    // それでも 入らない ときだけ となりの エリアにも 建てる。歩ける 所が 切れる 場所には 建てない
     let best: { bx: number; by: number; path: number[]; score: number } | null = null;
-    for (let by = town[1] - RADIUS; by <= town[1] + RADIUS; by++)
-      for (let bx = town[0] - RADIUS; bx <= town[0] + RADIUS; bx++) {
-        const fx = bx + spec.door;
-        const fy = by + spec.h;
-        const d = Math.abs(fx - town[0]) + Math.abs(fy - town[1]);
-        if (best && d >= best.score) continue;
-        if (!fits(role, bx, by)) continue;
-        const path = pathToRoad(fx, fy);
-        if (!path) continue;
-        const score = d + 4 * (path.length - 1);
-        if (!best || score < best.score) best = { bx, by, path, score };
-      }
+    const stages: [number, boolean, number][] = [
+      [GAP, false, RADIUS],
+      [1, false, RADIUS],
+      [0, false, RADIUS],
+      [1, true, RADIUS + 16],
+      [0, true, RADIUS + 16],
+    ];
+    for (const [gap, wide, radius] of stages) {
+      if (best) break;
+      anyRegion = wide;
+      const found: { bx: number; by: number; path: number[]; score: number }[] = [];
+      for (let by = town[1] - radius; by <= town[1] + radius; by++)
+        for (let bx = town[0] - radius; bx <= town[0] + radius; bx++) {
+          const fx = bx + spec.door;
+          const fy = by + spec.h;
+          if (!fits(role, bx, by, gap) || !walk(fx, fy) || !inHome(fx, fy)) continue;
+          const path = pathToRoad(fx, fy);
+          if (!path) continue;
+          const d = Math.abs(fx - town[0]) + Math.abs(fy - town[1]);
+          found.push({ bx, by, path, score: d + 4 * (path.length - 1) });
+        }
+      found.sort((p, q) => p.score - q.score || p.by - q.by || p.bx - q.bx);
+      best = found.slice(0, 200).find((c) => keepsWalkable(cellsOf(role, c.bx, c.by))) ?? null;
+      anyRegion = false;
+    }
     if (!best) continue;
     const { bx, by, path } = best;
     houses.push({ kind: role, x: bx, y: by });
@@ -462,7 +537,8 @@ function planStreet(ctx: StreetCtx, town: [number, number], look: StreetLook): S
       for (let x = p.x - 2; x < p.x + bw + 2; x++) {
         if (!inside(x, y)) continue;
         const i = at(x, y);
-        if (regionAt(x, y) === home && LAND.has(bg[i]!) && !isRoad(i) && col[i] !== BLOCK) paved.add(i);
+        // 田畑・果樹園は のこす（その 地面の モンスターが 出る 場所が なくならない）
+        if (regionAt(x, y) === home && GRASS.has(bg[i]!) && !isRoad(i) && col[i] !== BLOCK) paved.add(i);
       }
   }
   return {

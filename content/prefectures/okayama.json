@@ -230,6 +230,12 @@
   ],
   "regions": [
     {
+      "id": "okayama-capital",
+      "name": "岡山市[おかやまし]エリア",
+      "motifs": [],
+      "start": true
+    },
+    {
       "id": "okayama-bizen",
       "name": "岡山[おかやま]・備前[びぜん]エリア",
       "motifs": [
@@ -238,7 +244,6 @@
         "okayama-hakuto",
         "okayama-muscat"
       ],
-      "start": true,
       "boss": {
         "monsterId": "okayama-hakuto-hime",
         "level": 41
@@ -273,7 +278,14 @@
   "regionGates": [
     {
       "between": [
-        "okayama-bizen",
+        "okayama-capital",
+        "okayama-bizen"
+      ],
+      "openedBy": "okayama-capital"
+    },
+    {
+      "between": [
+        "okayama-capital",
         "kurashiki-kojima"
       ],
       "openedBy": "okayama-bizen"

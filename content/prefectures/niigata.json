@@ -291,6 +291,12 @@
   ],
   "regions": [
     {
+      "id": "niigata-capital",
+      "name": "新潟市[にいがたし]エリア",
+      "motifs": [],
+      "start": true
+    },
+    {
       "id": "kaetsu",
       "name": "下越[かえつ]エリア",
       "motifs": [
@@ -299,7 +305,6 @@
         "hyoko",
         "tsubame-sanjo"
       ],
-      "start": true,
       "boss": {
         "monsterId": "niigata-kitakaze-zake",
         "level": 26
@@ -338,6 +343,13 @@
     }
   ],
   "regionGates": [
+    {
+      "between": [
+        "niigata-capital",
+        "kaetsu"
+      ],
+      "openedBy": "niigata-capital"
+    },
     {
       "between": [
         "kaetsu",

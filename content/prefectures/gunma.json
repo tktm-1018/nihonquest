@@ -84,6 +84,12 @@
   ],
   "regions": [
     {
+      "id": "gunma-capital",
+      "name": "前橋市[まえばしし]エリア",
+      "motifs": [],
+      "start": true
+    },
+    {
       "id": "maebashi-takasaki",
       "name": "前橋[まえばし]・高崎[たかさき]エリア",
       "motifs": [
@@ -91,7 +97,6 @@
         "takasaki-daruma",
         "yakimanju"
       ],
-      "start": true,
       "boss": {
         "monsterId": "gunma-dosshirikon",
         "level": 22
@@ -128,7 +133,14 @@
   "regionGates": [
     {
       "between": [
-        "maebashi-takasaki",
+        "gunma-capital",
+        "maebashi-takasaki"
+      ],
+      "openedBy": "gunma-capital"
+    },
+    {
+      "between": [
+        "gunma-capital",
         "tomioka-shimonita"
       ],
       "openedBy": "maebashi-takasaki"

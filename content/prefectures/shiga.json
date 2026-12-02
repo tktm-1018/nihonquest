@@ -252,6 +252,12 @@
   ],
   "regions": [
     {
+      "id": "shiga-capital",
+      "name": "大津市[おおつし]エリア",
+      "motifs": [],
+      "start": true
+    },
+    {
       "id": "otsu-konan",
       "name": "大津[おおつ]・湖南[こなん]エリア",
       "motifs": [
@@ -259,7 +265,6 @@
         "enryakuji",
         "shigarakiyaki"
       ],
-      "start": true,
       "boss": {
         "monsterId": "shiga-naminori-tsuburi",
         "level": 34
@@ -294,6 +299,13 @@
     }
   ],
   "regionGates": [
+    {
+      "between": [
+        "shiga-capital",
+        "otsu-konan"
+      ],
+      "openedBy": "shiga-capital"
+    },
     {
       "between": [
         "otsu-konan",

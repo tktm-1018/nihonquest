@@ -713,7 +713,6 @@ test('9つの実在交通を種類別に表示し、960×540と844×390に収め
 test('実在交通は経路を確認表示し、移動中表示をスキップして到着できる', async ({ page }) => {
   test.setTimeout(120_000);
   const hokkaido = linkEndpoint('hokkaido', 'hokkaido', 'hokkaido-ibaraki-ferry');
-  const ibaraki = linkEndpoint('ibaraki', 'kanto', 'hokkaido-ibaraki-ferry');
 
   await createFreshSave(page);
   await toggleDev(page, true);
@@ -737,9 +736,11 @@ test('実在交通は経路を確認表示し、移動中表示をスキップ�
   await expect
     .poll(() => progressSnapshot(page), { timeout: 30_000 })
     .toMatchObject({ currentArea: 'ibaraki', currentIsland: 'kanto', currentMap: 'ibaraki-field' });
+  // 船・橋・トンネルで ワープした ときは いつも 県庁所在地の 町（spawn）に 着く
+  const capitalTown = mapSpawnTile('ibaraki-field');
   await expect(page.locator('canvas[data-player-tile]')).toHaveAttribute(
     'data-player-tile',
-    ibaraki.reciprocalSpawnTile.join(','),
+    capitalTown.join(','),
     { timeout: 30_000 },
   );
   expect((await progressSnapshot(page)).counters['visit:ibaraki-field']).toBeUndefined();

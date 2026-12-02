@@ -77,12 +77,17 @@
   ],
   "regions": [
     {
+      "id": "kanagawa-capital",
+      "name": "横浜市[よこはまし]エリア",
+      "motifs": [],
+      "start": true
+    },
+    {
       "id": "yokohama-kawasaki",
       "name": "横浜[よこはま]・川崎[かわさき]エリア",
       "motifs": [
         "yokohama-chukagai"
       ],
-      "start": true,
       "boss": {
         "monsterId": "kanagawa-iwashigun",
         "level": 25
@@ -120,7 +125,14 @@
   "regionGates": [
     {
       "between": [
-        "yokohama-kawasaki",
+        "kanagawa-capital",
+        "yokohama-kawasaki"
+      ],
+      "openedBy": "kanagawa-capital"
+    },
+    {
+      "between": [
+        "kanagawa-capital",
         "shonan-kamakura-miura"
       ],
       "openedBy": "yokohama-kawasaki"

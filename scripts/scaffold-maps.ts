@@ -51,20 +51,17 @@ import {
 } from './data/towns.js';
 import { SECRET_SPOTS } from './data/secrets.js';
 import { TRANSPORT_LINKS } from './data/interPrefectureLinks.js';
-import { DUNGEON_LOOKS, FIELD_LOOKS, TOWN_LOOKS } from './data/mapLooks.js';
+import { DUNGEON_LOOKS, TOWN_LOOKS } from './data/mapLooks.js';
+import { fieldLookOf } from './maps/fieldLookOf.js';
 import { applyTownLook } from './maps/townLooks.js';
 import { SPECIAL_THEMES, addApproach, addLake, addPetals } from './maps/dungeonLooks.js';
 import { decorateField, type TiledJson } from './maps/fieldDecor.js';
 import { houseMap } from './maps/houseMaps.js';
 import { components, project } from './terrain/raster.js';
 import type { LandBorderLink } from './terrain/prefectureBorders.js';
-import {
-  deriveRegionSeedCoordinates,
-  filterRegionSeedCoordinates,
-  type SeedEvent,
-  type SeedRegion,
-} from './regions/seedCoordinates.js';
-import { planRegions } from './regions/regionPlan.js';
+import { awayFromGates, cityGround } from './regions/capitalPartition.js';
+import { regionPartition, type RegionPartition } from './regions/regionPartition.js';
+import { widenRows } from './maps/widenNarrow.js';
 import { noise, smooth } from './maps/noise.js';
 import { interPrefectureObjectDefinitions } from './maps/interPrefectureObjects.js';
 import { findImmediateArrivalTile, hasImmediateArrivalTile } from './maps/immediateArrival.js';
@@ -81,9 +78,8 @@ import type { TerrainMap } from './gen-terrain.js';
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 /** マップの唯一の編集・生成先。Vite が dev では直接配信し、build では dist/maps へコピーする。 */
 const MAPS_DIR = `${ROOT}maps/`;
-const { force, townsOnly, only, worldMapOnly, linksOnly, decorateOnly, kinds } = mapGenerationOptions(
-  process.argv.slice(2),
-);
+const { force, townsOnly, only, worldMapOnly, linksOnly, decorateOnly, fieldsOnly, kinds } =
+  mapGenerationOptions(process.argv.slice(2));
 if (!existsSync(MAPS_DIR)) mkdirSync(MAPS_DIR, { recursive: true });
 
 const TERRAIN_DATA = JSON.parse(readFileSync(`${ROOT}scripts/data/terrain.json`, 'utf8')) as {
@@ -651,108 +647,6 @@ function landmarkObjects(
 }
 
 /** 県のフィールド：町・ダンジョン・名所・離島への港・宝箱・中ボス */
-interface RegionDef extends SeedRegion {
-  boss?: unknown;
-}
-interface RegionPartition {
-  ids: string[];
-  /** マスごとの エリアの 番号（歩けない マスは -1） */
-  region: Int32Array;
-  /** 関所（エリアの さかいの 通れる 1 マス） */
-  gates: { i: number; between: [string, string]; openedBy: string }[];
-  /** エリアの ぬしが 立つ 目じるし（たねの 1 つ目） */
-  bossAt: Map<string, Pt>;
-  /** motif と event 物体を、content で宣言したエリア内へ置くための対応 */
-  motifRegion: Map<string, number>;
-  eventRegion: Map<string, number>;
-}
-
-/**
- * 名所エリア（content の regions）：たね（geo.ts の REGION_SEEDS）から 陸を 歩いて ちかい じゅんに エリアを わけ、
- * エリアの さかいの マスを 山なみ（'W'：通れない）に する。regionGates の 2 つの エリアの さかいに 関所を 1 マス あける
- * （2 つの たねから 歩いて いちばん ちかい さかい＝しぜんな 道）。エリアの 無い 県は null
- */
-function regionPartition(land: Land, prefId: string): RegionPartition | null {
-  const file = `${ROOT}content/prefectures/${prefId}.json`;
-  if (!existsSync(file)) return null;
-  const data = JSON.parse(readFileSync(file, 'utf8')) as {
-    regions?: RegionDef[];
-    regionGates?: { between: [string, string]; openedBy: string }[];
-    events?: SeedEvent[];
-  };
-  const regions = data.regions ?? [];
-  if (!regions.length) return null;
-  const enclaveId = ENCLAVES.find((enclave) => enclave.prefId === prefId)?.enclaveId;
-  const enclaveLand = enclaveId && enclaveId !== land.key ? Land.of(enclaveId, () => false) : null;
-  const seedIsUsable = (coordinate: LonLat) =>
-    land.contains(coordinate) && !enclaveLand?.contains(coordinate);
-  const seeds = Object.fromEntries(
-    regions.map((region) => {
-      const candidates = deriveRegionSeedCoordinates(prefId, region, {
-        explicitSeeds: REGION_SEEDS[prefId],
-        landmarkSpots: LANDMARK_SPOTS[prefId],
-        events: data.events ?? [],
-        eventSpots: EVENT_SPOTS,
-        capital: CAPITALS[prefId],
-      });
-      const usable = filterRegionSeedCoordinates(prefId, region, candidates, seedIsUsable, CAPITALS[prefId]);
-      return [region.id, usable];
-    }),
-  );
-  const ids = regions.map((r) => r.id);
-  const motifRegion = new Map(
-    regions.flatMap((region, index) => region.motifs.map((motifId) => [motifId, index] as const)),
-  );
-  const eventRegion = new Map(
-    (data.events ?? []).flatMap((event) => {
-      const index = event.motifId ? motifRegion.get(event.motifId) : undefined;
-      return event.trigger && index !== undefined ? [[event.trigger.objectName, index] as const] : [];
-    }),
-  );
-  const n = land.cells.length;
-  const main = land.largest;
-  const around = (i: number) => {
-    const x = i % land.w;
-    return [
-      x > 0 ? i - 1 : -1,
-      x < land.w - 1 ? i + 1 : -1,
-      i - land.w,
-      i >= n - land.w ? -1 : i + land.w,
-    ].filter((j) => j >= 0 && j < n);
-  };
-  // たね → いちばん ちかい 本土の マス
-  const seedIdx = ids.map((id) => {
-    const list = seeds[id];
-    if (!list?.length) throw new Error(`${prefId}: エリア ${id} の たねが ありません`);
-    return list.map((ll) => {
-      const [x, y] = land.best(
-        (i) => land.label[i] === main,
-        (i) =>
-          ((i % land.w) + 0.5 - land.tile(ll)[0]) ** 2 +
-          (Math.floor(i / land.w) + 0.5 - land.tile(ll)[1]) ** 2,
-      );
-      return Math.floor(y) * land.w + Math.floor(x);
-    });
-  });
-  const { region, gates } = planRegions({
-    prefId,
-    file: `${MAPS_DIR}${prefId}-field.json`,
-    ids,
-    width: land.w,
-    cellCount: n,
-    walkable: (i) => land.label[i] === main,
-    around,
-    seeds: seedIdx,
-    gates: data.regionGates ?? [],
-  });
-  const bossAt = new Map<string, Pt>();
-  ids.forEach((id, r) => {
-    const s = seedIdx[r]![0]!;
-    bossAt.set(id, [(s % land.w) + 0.5, Math.floor(s / land.w) + 0.5]);
-  });
-  return { ids, region, gates, bossAt, motifRegion, eventRegion };
-}
-
 /** エリアの さかいの かべ（'W'）を 入れた 地形 */
 function withWalls(land: Land, part: RegionPartition): Land {
   const cells = [...land.cells].map((c, i) =>
@@ -767,11 +661,21 @@ function withWalls(land: Land, part: RegionPartition): Land {
   for (let y = 0; y < land.h; y++) rows.push(cells.slice(y * land.w, (y + 1) * land.w).join(''));
   return new Land(land.key, { ...land.terrain, rows }, (c) => !BLOCKED.has(c));
 }
+/** 細い 道を 3 マス はばに ひろげた 地形（scripts/maps/widenNarrow.ts） */
+function widened(land: Land, part: RegionPartition | null): Land {
+  const rows = widenRows(land, BLOCKED, part?.region ?? null);
+  return rows ? new Land(land.key, { ...land.terrain, rows }, (c) => !BLOCKED.has(c)) : land;
+}
 function fieldMap(pref: PrefectureMaster, eventNames: string[]): object {
   const { id: prefId } = pref;
   const land0 = Land.of(`${prefId}-field`, (c) => !BLOCKED.has(c));
-  const part = regionPartition(land0, prefId);
-  const land = part ? withWalls(land0, part) : land0;
+  const enclaveId = ENCLAVES.find((enclave) => enclave.prefId === prefId)?.enclaveId;
+  const part = regionPartition(land0, prefId, {
+    root: ROOT,
+    mapsDir: MAPS_DIR,
+    enclaveLand: enclaveId && enclaveId !== land0.key ? Land.of(enclaveId, () => false) : null,
+  });
+  const land = widened(part ? withWalls(land0, part) : land0, part);
   const main = land.largest;
   const inMain = (i: number) => land.label[i] === main;
   const place = new Placer(land);
@@ -784,7 +688,22 @@ function fieldMap(pref: PrefectureMaster, eventNames: string[]): object {
       properties: [str('between', gate.between.join(',')), str('openedBy', gate.openedBy)],
     })) ?? [];
 
-  const town = place.gate(land.tile(CAPITALS[prefId]!), inMain);
+  // 町は 県庁所在地の エリアの 中（エリアの 無い 県は どこでも）
+  const inCapital = (i: number) => inMain(i) && (!part || part.capIdx < 0 || part.region[i] === part.capIdx);
+  const townTarget: Pt =
+    part && part.townAt >= 0
+      ? [(part.townAt % land.w) + 0.5, Math.floor(part.townAt / land.w) + 0.5]
+      : land.tile(CAPITALS[prefId]!);
+  const town = place.gate(townTarget, inCapital);
+  // 県境門・実在交通の 入口は 実際の 場所に 立てたいので、名所や ぬしより 先に 場所を とる
+  const interPrefectureDefs = interPrefectureObjectDefinitions({
+    prefId,
+    land,
+    place,
+    inMain,
+    borders: LAND_BORDERS,
+    transports: TRANSPORT_LINKS,
+  });
   const fromTown = land.steps(town);
   const farthest = Math.max(...fromTown);
 
@@ -817,15 +736,23 @@ function fieldMap(pref: PrefectureMaster, eventNames: string[]): object {
       type: 'event',
       at: place.put(
         target,
-        (i) => inMain(i) && (expectedRegion === undefined || part?.region[i] === expectedRegion),
+        // 看板は 通れない ので、関所の 前を ふさがない（関所から 5 マス いじょう はなす）
+        (i) =>
+          inMain(i) &&
+          (expectedRegion === undefined || part?.region[i] === expectedRegion) &&
+          (!part || awayFromGates(part.gates, land.w, i, 4)),
       ),
     };
   });
 
   // 名所スタンプ（イベントの無い名所）：★ の看板。近づくと説明が出る
+  // 名所の 看板・特産品の 宝箱も 関所の 前を ふさがない
   const landmarks = landmarkObjects(prefId, land, place, inMain, (i, motifId) => {
     const expectedRegion = part?.motifRegion.get(motifId);
-    return expectedRegion === undefined || part?.region[i] === expectedRegion;
+    return (
+      (expectedRegion === undefined || part?.region[i] === expectedRegion) &&
+      (!part || awayFromGates(part.gates, land.w, i, 4))
+    );
   });
 
   // 離島・飛地への港: その島にいちばん近い海岸
@@ -866,8 +793,10 @@ function fieldMap(pref: PrefectureMaster, eventNames: string[]): object {
   const chest = place.put(
     land.best(inMain, (i) => -fromTown[i]!),
     inMain,
+    true,
+    true,
   );
-  const spawn = place.put([town[0] + 0.5, town[1] + 2.5], inMain, false);
+  const spawn = place.put([town[0] + 0.5, town[1] + 2.5], inCapital, false);
   // 裏ステージの 入口（content に secret が ある県だけ。県ボスを 倒すまで ひらかない：lock を Overworld が 見る）
   const secretSpot = SECRETS.has(prefId) ? SECRET_SPOTS[prefId] : undefined;
   const secret = secretSpot ? place.gate(land.tile(secretSpot), inMain) : null;
@@ -922,13 +851,18 @@ function fieldMap(pref: PrefectureMaster, eventNames: string[]): object {
   if (part) {
     // エリアの ぬし
     part.ids.forEach((id, r) => {
+      // 県庁所在地の エリアには ぬしが いない
+      if (r === part.capIdx) return;
       // まわり 4 マスが おなじ エリアの 広い ところ（ぬしが 道を ふさがないように）
       const roomy = (i: number) =>
         part.region[i] === r && around4(land, i).every((j) => part.region[j] === r);
+      // まわり 3×3 が ぜんぶ その エリア（細い 道の とちゅうに 立たない）
+      const open3 = (i: number) =>
+        [-1, 0, 1].every((dy) => [-1, 0, 1].every((dx) => part.region[i + dy * land.w + dx] === r));
       // 最初のエリアのぬしは、ゲーム開始直後に見えない距離まで町から離す。
       // 遠すぎて迷わないよう、歩行距離20マス前後の広い場所を選ぶ。
       const at =
-        r === 0
+        r === part.firstIdx
           ? land.best(
               (i) => inMain(i) && roomy(i),
               (i) => Math.abs(fromTown[i]! - 20),
@@ -939,24 +873,23 @@ function fieldMap(pref: PrefectureMaster, eventNames: string[]): object {
         type: 'regionBoss',
         // 地域ボスは倒すまで道をふさぐ存在なので、遷移口向けの「置いても陸を切らない」制約は使わない。
         // 開始地域は上の target 選定で町から約20歩の場所を優先する。
-        at: place.put(at, (i) => inMain(i) && part.region[i] === r, false),
+        // 関所の すぐ そばには 立たない（エリアの 入口を ふさがない）
+        at: place.put(
+          at,
+          (i) => inMain(i) && open3(i) && awayFromGates(part.gates, land.w, i),
+          false,
+          // 県庁所在地の エリアで 細く なった エリアでも、ぬしが 道を まるごと ふさがない
+          true,
+        ),
         properties: [str('region', id)],
       });
     });
   }
-  defs.push(
-    ...interPrefectureObjectDefinitions({
-      prefId,
-      land,
-      place,
-      inMain,
-      borders: LAND_BORDERS,
-      transports: TRANSPORT_LINKS,
-    }),
-  );
+  defs.push(...interPrefectureDefs);
   const { bg, col } = terrainLayers(land, groundTiles(land, prefId), BLOCKED, BLOCK);
   if (FIELD_ALL_GRASS.has(prefId)) allGrass(land, bg);
   if (part) regionLooks(land, part, prefId, bg);
+  if (part) cityGround(bg, part.region, part.capIdx);
   if (part) {
     defs.push(...villages(land, part, prefId, defs, col));
     roads(land, defs, col, bg);
@@ -976,10 +909,11 @@ function fieldMap(pref: PrefectureMaster, eventNames: string[]): object {
             ),
           }),
         ),
+        ...(part.plan ? [str('regionPlan', JSON.stringify(part.plan))] : []),
       ]
     : undefined;
   const map = tiledMap(land.w, land.h, bg, col, toObjects(defs), false, undefined, props) as TiledJson;
-  const look = FIELD_LOOKS[prefId];
+  const look = fieldLookOf(prefId, MAPS_DIR);
   if (look) decorateField(map, look, (ll) => land.tile(ll));
   return map;
 }
@@ -1152,10 +1086,8 @@ function roads(land: Land, defs: ObjDef[], col: number[], bg: number[]): void {
     );
     if (side !== undefined) wide.add(side);
   }
-  // 入口中央だけを道につなぐ。左右の家の下には道路を敷かない。
+  // 町は フィールドの 通り（建物は あとで 道を さけて 建てる）なので、町の 入口の まわりも ふつうに 道に する
   wide.add(townIndex);
-  wide.delete(townIndex - 1);
-  wide.delete(townIndex + 1);
   for (const i of wide) if (col[i] !== BLOCK && land.walk(i)) bg[i] = ROAD_TILE;
 }
 
@@ -2610,7 +2542,7 @@ function dungeonMap(prefId: string, eventNames: string[], kind: 'dungeon' | 'sec
 
 /** フィールドの 通りの 建物の 中（FIELD_LOOKS の street が ある 県だけ） */
 async function saveHouses(prefId: string): Promise<void> {
-  const street = FIELD_LOOKS[prefId]?.street;
+  const street = fieldLookOf(prefId, MAPS_DIR)?.street;
   const npcs = TOWN_NPCS.get(prefId) ?? [];
   for (const role of street?.shops ?? [])
     await saveMap(
@@ -2648,8 +2580,13 @@ for (const pref of PREFECTURES) {
     await saveMap(`${pref.id}-town.json`, townMap(pref.id), true);
     continue;
   }
+  if (fieldsOnly) {
+    await saveMap(`${pref.id}-field.json`, fieldMap(pref, events), true);
+    await saveHouses(pref.id);
+    continue;
+  }
   if (decorateOnly) {
-    const look = FIELD_LOOKS[pref.id];
+    const look = fieldLookOf(pref.id, MAPS_DIR);
     if (!look || (only && only !== pref.id)) continue;
     const land = Land.of(`${pref.id}-field`, (c) => !BLOCKED.has(c));
     const map = JSON.parse(readFileSync(`${MAPS_DIR}${pref.id}-field.json`, 'utf8')) as TiledJson;
@@ -2679,7 +2616,7 @@ for (const pref of PREFECTURES) {
 if (!only && !townsOnly && !linksOnly && !decorateOnly) {
   for (const enc of ENCLAVES) {
     const map = enclaveMap(enc);
-    if (!worldMapOnly) await saveMap(`${enc.enclaveId}.json`, map);
+    if (!worldMapOnly) await saveMap(`${enc.enclaveId}.json`, map, fieldsOnly || undefined);
   }
   await saveWorldMap(worldMap(triggers));
 }

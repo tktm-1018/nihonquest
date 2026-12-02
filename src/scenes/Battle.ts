@@ -39,17 +39,16 @@ import {
 import { t, tOpt } from '../ui/i18n';
 import { createSpeaker } from '../ui/overlay';
 import { playSfx, prepareBattleSfx } from '../ui/sfx';
-import {
-  BATTLE_POSE,
-  battleBackSheet,
-  battleSheet,
-  HERO_H,
-  HERO_W,
-  heroKey,
-  heroLook,
-} from '../rendering/characters';
+import { BATTLE_POSE, heroKey, heroLook } from '../rendering/characters';
 import { fineItemIconUrl, itemIconGrid } from '../rendering/itemIcons';
-import { addFineImage, addFineSheet } from '../rendering/sheet';
+import { addFineImage, addFineSheet, addSheet } from '../rendering/sheet';
+import {
+  HERO_DETAIL,
+  HERO_DETAIL_H,
+  HERO_DETAIL_W,
+  heroDetailBackSheet,
+  heroDetailSheet,
+} from '../rendering/heroHighDetail';
 import { FINE } from '../rendering/battle/fine';
 import { heroStrike } from './battle/heroStrike';
 import { Motions, type EnemyStyle, type MotifFx } from './battle/motions';
@@ -422,14 +421,16 @@ export class BattleScene extends Phaser.Scene {
 
     const ap = this.gs.player.appearance;
     const eq = this.gs.player.equipment;
-    // モンスター RPG ふう（front）は 後ろすがた（敵の ほうを むく）、サイドビューは 左むき
-    const hk = `${heroKey(ap, eq, true)}${this.front ? '.back' : ''}`;
+    // 主人公の 絵は いまこーの 高精細版。モンスター RPG ふう（front）は 後ろすがた（敵の ほうを むく）、
+    // サイドビューは 左むき
+    const hk = `${heroKey(ap, eq, true)}.hd${this.front ? '.back' : ''}`;
     const look = heroLook(ap, eq);
-    addFineSheet(this.textures, hk, this.front ? battleBackSheet(look) : battleSheet(look), HERO_W, HERO_H);
+    const sheet = this.front ? heroDetailBackSheet(look) : heroDetailSheet(look, true);
+    addSheet(this.textures, hk, sheet, HERO_DETAIL_W, HERO_DETAIL_H);
     this.heroSprite = this.add
       .image(this.layout.hero.x, this.layout.hero.y, hk, BATTLE_POSE.idle)
       .setOrigin(0.5, 1)
-      .setScale(this.layout.hero.scale / FINE)
+      .setScale(this.layout.hero.scale / HERO_DETAIL)
       .setDepth(12);
     this.addShadow(this.heroSprite, this.layout.hero.y, 12);
     this.palSprite = this.makePartnerSprite(this.layout.partner.x);

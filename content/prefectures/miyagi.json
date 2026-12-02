@@ -306,6 +306,12 @@
   ],
   "regions": [
     {
+      "id": "miyagi-capital",
+      "name": "仙台市[せんだいし]エリア",
+      "motifs": [],
+      "start": true
+    },
+    {
       "id": "sendai-aoba",
       "name": "仙台[せんだい]・青葉[あおば]エリア",
       "motifs": [
@@ -314,7 +320,6 @@
         "sendai-jo",
         "zunda"
       ],
-      "start": true,
       "boss": {
         "monsterId": "miyagi-zundagon",
         "level": 16
@@ -361,7 +366,14 @@
   "regionGates": [
     {
       "between": [
-        "sendai-aoba",
+        "miyagi-capital",
+        "sendai-aoba"
+      ],
+      "openedBy": "miyagi-capital"
+    },
+    {
+      "between": [
+        "miyagi-capital",
         "matsushima-ishinomaki"
       ],
       "openedBy": "sendai-aoba"

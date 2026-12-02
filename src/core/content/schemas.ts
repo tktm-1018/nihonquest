@@ -220,7 +220,9 @@ export const regionSchema = z.object({
 });
 export const regionGateSchema = z.object({
   between: z.tuple([idSchema, idSchema]),
-  openedBy: idSchema.describe('この エリアの ぬしを たおすと ひらく'),
+  openedBy: idSchema.describe(
+    'この エリアの ぬしを たおすと ひらく（ぬしの いない 県庁所在地の エリアなら さいしょから ひらいている）',
+  ),
 });
 
 export const areaSchema = z.object({

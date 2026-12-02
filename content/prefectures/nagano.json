@@ -255,6 +255,12 @@
   ],
   "regions": [
     {
+      "id": "nagano-capital",
+      "name": "長野市[ながのし]エリア",
+      "motifs": [],
+      "start": true
+    },
+    {
       "id": "hokushin-nagano",
       "name": "北信[ほくしん]・長野[ながの]エリア",
       "motifs": [
@@ -263,7 +269,6 @@
         "togakushi-soba",
         "nozawana"
       ],
-      "start": true,
       "boss": {
         "monsterId": "nagano-yukemuri-oyabun",
         "level": 29
@@ -299,6 +304,13 @@
     }
   ],
   "regionGates": [
+    {
+      "between": [
+        "nagano-capital",
+        "hokushin-nagano"
+      ],
+      "openedBy": "nagano-capital"
+    },
     {
       "between": [
         "hokushin-nagano",

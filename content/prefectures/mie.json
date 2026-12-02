@@ -252,6 +252,12 @@
   ],
   "regions": [
     {
+      "id": "mie-capital",
+      "name": "津市[つし]エリア",
+      "motifs": [],
+      "start": true
+    },
+    {
       "id": "tsu-hokusei",
       "name": "津[つ]・北勢[ほくせい]エリア",
       "motifs": [
@@ -260,7 +266,6 @@
         "bankoyaki",
         "kuwana-hamaguri"
       ],
-      "start": true,
       "boss": {
         "monsterId": "mie-gutsugutsu-don",
         "level": 33
@@ -296,7 +301,14 @@
   "regionGates": [
     {
       "between": [
-        "tsu-hokusei",
+        "mie-capital",
+        "tsu-hokusei"
+      ],
+      "openedBy": "mie-capital"
+    },
+    {
+      "between": [
+        "mie-capital",
         "iga-nabari"
       ],
       "openedBy": "tsu-hokusei"

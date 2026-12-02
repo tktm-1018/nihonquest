@@ -372,9 +372,9 @@ export function findBrokenReferences(c: ContentIndex): string[] {
       const fieldEncounterCount = a.encounters.filter(
         (encounter) => encounter.region === region.id && encounter.zone === 'field',
       ).length;
-      if (fieldEncounterCount !== 1)
+      if (fieldEncounterCount !== (region.start && !region.boss ? 0 : 1))
         errs.push(
-          `area "${a.id}": region "${region.id}" の field encounter はちょうど1つ必要です（${fieldEncounterCount}件）`,
+          `area "${a.id}": region "${region.id}" の field encounter は1つ（県庁所在地の エリアは 0）必要です（${fieldEncounterCount}件）`,
         );
     }
     if (a.regions.length && a.regions.filter((region) => region.start).length !== 1)
@@ -395,7 +395,7 @@ export function findBrokenReferences(c: ContentIndex): string[] {
         errs.push(`area "${a.id}": regionGate が同じ region "${gate.between[0]}" を結んでいます`);
       const opener = a.regions.find((region) => region.id === gate.openedBy);
       if (!opener) errs.push(`area "${a.id}": regionGate の openedBy "${gate.openedBy}" が存在しません`);
-      else if (!opener.boss)
+      else if (!opener.boss && !opener.start)
         errs.push(`area "${a.id}": regionGate の openedBy "${gate.openedBy}" に boss がいません`);
     }
     if (a.regions.length) {

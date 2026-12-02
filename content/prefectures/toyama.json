@@ -237,13 +237,18 @@
   ],
   "regions": [
     {
+      "id": "toyama-capital",
+      "name": "富山市[とやまし]エリア",
+      "motifs": [],
+      "start": true
+    },
+    {
       "id": "toyama-wan",
       "name": "富山湾[とやまわん]エリア",
       "motifs": [
         "hotaruika",
         "masuzushi"
       ],
-      "start": true,
       "boss": {
         "monsterId": "toyama-ginga-ika",
         "level": 27
@@ -279,6 +284,13 @@
     }
   ],
   "regionGates": [
+    {
+      "between": [
+        "toyama-capital",
+        "toyama-wan"
+      ],
+      "openedBy": "toyama-capital"
+    },
     {
       "between": [
         "toyama-wan",

@@ -237,6 +237,12 @@
   ],
   "regions": [
     {
+      "id": "gifu-capital",
+      "name": "岐阜市[ぎふし]エリア",
+      "motifs": [],
+      "start": true
+    },
+    {
       "id": "gifu-seino",
       "name": "岐阜[ぎふ]・西濃[せいのう]エリア",
       "motifs": [
@@ -244,7 +250,6 @@
         "mino-washi",
         "fuyugaki"
       ],
-      "start": true,
       "boss": {
         "monsterId": "gifu-ushou-dori",
         "level": 32
@@ -279,6 +284,13 @@
     }
   ],
   "regionGates": [
+    {
+      "between": [
+        "gifu-capital",
+        "gifu-seino"
+      ],
+      "openedBy": "gifu-capital"
+    },
     {
       "between": [
         "gifu-seino",

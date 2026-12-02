@@ -1,0 +1,122 @@
+{
+  "compressionlevel": -1,
+  "width": 11,
+  "height": 9,
+  "infinite": false,
+  "tilewidth": 16,
+  "tileheight": 16,
+  "orientation": "orthogonal",
+  "renderorder": "right-down",
+  "tiledversion": "1.10.2",
+  "version": "1.10",
+  "layers": [
+    {
+      "id": 1,
+      "name": "background",
+      "type": "tilelayer",
+      "visible": true,
+      "opacity": 1,
+      "x": 0,
+      "y": 0,
+      "width": 11,
+      "height": 9,
+      "data": [
+        372, 372, 372, 372, 372, 372, 372, 372, 372, 372, 372, 372, 381, 372, 381, 372, 372, 372, 381, 372,
+        381, 372, 372, 50, 50, 50, 50, 50, 50, 50, 50, 50, 372, 372, 50, 50, 50, 50, 50, 50, 50, 50, 50, 372,
+        372, 50, 50, 50, 50, 50, 50, 50, 50, 50, 372, 372, 50, 50, 50, 50, 50, 50, 50, 50, 50, 372, 372, 50,
+        50, 50, 50, 50, 50, 50, 50, 50, 372, 372, 50, 50, 50, 50, 50, 50, 50, 50, 50, 372, 372, 372, 372, 372,
+        372, 376, 372, 372, 372, 372, 372
+      ]
+    },
+    {
+      "id": 2,
+      "name": "decor",
+      "type": "tilelayer",
+      "visible": true,
+      "opacity": 1,
+      "x": 0,
+      "y": 0,
+      "width": 11,
+      "height": 9,
+      "data": [
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 380, 0, 0, 0, 0, 0, 380, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 374, 374, 374, 374, 374, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 375, 0, 0, 0, 0, 0, 0,
+        0, 375, 0, 0, 375, 0, 0, 0, 0, 0, 0, 0, 375, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0
+      ]
+    },
+    {
+      "id": 3,
+      "name": "collision",
+      "type": "tilelayer",
+      "visible": false,
+      "opacity": 1,
+      "x": 0,
+      "y": 0,
+      "width": 11,
+      "height": 9,
+      "data": [
+        3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 3,
+        0, 0, 3, 3, 3, 3, 3, 0, 0, 3, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 3, 3, 0, 0, 0, 0, 0, 0, 0, 3, 3, 3, 3,
+        0, 0, 0, 0, 0, 0, 0, 3, 3, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 3, 3, 3, 3, 3, 0, 3, 3, 3, 3, 3
+      ]
+    },
+    {
+      "id": 4,
+      "name": "objects",
+      "type": "objectgroup",
+      "visible": true,
+      "opacity": 1,
+      "x": 0,
+      "y": 0,
+      "draworder": "topdown",
+      "objects": [
+        {
+          "id": 1,
+          "width": 16,
+          "height": 16,
+          "name": "npc_inn",
+          "type": "npc",
+          "x": 80,
+          "y": 32,
+          "properties": [{ "name": "role", "type": "string", "value": "inn" }]
+        },
+        { "id": 2, "width": 16, "height": 16, "name": "spawn", "type": "spawn", "x": 80, "y": 112 },
+        { "id": 3, "width": 16, "height": 16, "name": "from_field", "type": "spawn", "x": 80, "y": 112 },
+        {
+          "id": 4,
+          "width": 16,
+          "height": 16,
+          "name": "to_field",
+          "type": "transition",
+          "x": 80,
+          "y": 128,
+          "properties": [
+            { "name": "targetMap", "type": "string", "value": "okinawa-field" },
+            { "name": "targetSpawn", "type": "string", "value": "door_inn_out" },
+            { "name": "door", "type": "bool", "value": true }
+          ]
+        }
+      ]
+    }
+  ],
+  "nextlayerid": 5,
+  "nextobjectid": 5,
+  "tilesets": [
+    {
+      "firstgid": 1,
+      "name": "overworld-tiles",
+      "tilewidth": 16,
+      "tileheight": 16,
+      "tilecount": 800,
+      "columns": 8,
+      "image": "overworld-tiles",
+      "imagewidth": 128,
+      "imageheight": 1600,
+      "margin": 0,
+      "spacing": 0
+    }
+  ],
+  "type": "map",
+  "properties": [{ "name": "house", "type": "string", "value": "inn" }]
+}

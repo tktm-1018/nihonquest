@@ -95,8 +95,21 @@ describe('県境・実在交通のランタイムモデル', () => {
     expect(() => parseInterPrefectureLinkObject('hokkaido', linkObject)).toThrow('同じ県');
   });
 
-  it('攻略前は訪問済みでも開始地域へ送り、開発者・攻略済みだけ相互到着地点へ送る', () => {
+  it('橋・トンネル・船の ワープは いつも 県庁所在地の 町（spawn）へ 送る', () => {
     const link = parseInterPrefectureLinkObject('aomori', linkObject)!;
+    expect(link.infrastructure).not.toBe('landBorder');
+    expect(interPrefectureDestinationSpawn(link, untouchedProgress, false)).toBe('spawn');
+    expect(interPrefectureDestinationSpawn(link, untouchedProgress, true)).toBe('spawn');
+    expect(
+      interPrefectureDestinationSpawn(link, { ...untouchedProgress, areaSigns: ['hokkaido'] }, false),
+    ).toBe('spawn');
+  });
+
+  it('歩いて 県境を こえる ときは、攻略前は開始地域へ送り、開発者・攻略済みだけ相互到着地点へ送る', () => {
+    const link = {
+      ...parseInterPrefectureLinkObject('aomori', linkObject)!,
+      infrastructure: 'landBorder' as const,
+    };
     const visitedOnly = {
       ...untouchedProgress,
       counters: { 'visit:hokkaido-town': 1 },

@@ -105,6 +105,12 @@
   ],
   "regions": [
     {
+      "id": "kagoshima-capital",
+      "name": "鹿児島市[かごしまし]エリア",
+      "motifs": [],
+      "start": true
+    },
+    {
       "id": "kagoshima-sakurajima",
       "name": "鹿児島[かごしま]・薩摩[さつま]エリア",
       "motifs": [
@@ -112,7 +118,6 @@
         "satsumayaki",
         "kurobuta"
       ],
-      "start": true,
       "boss": {
         "monsterId": "kagoshima-kurogane-boo",
         "level": 49
@@ -152,6 +157,13 @@
   "regionGates": [
     {
       "between": [
+        "kagoshima-capital",
+        "kagoshima-sakurajima"
+      ],
+      "openedBy": "kagoshima-capital"
+    },
+    {
+      "between": [
         "kagoshima-sakurajima",
         "kirishima-hokusatsu"
       ],
@@ -159,7 +171,7 @@
     },
     {
       "between": [
-        "kagoshima-sakurajima",
+        "kagoshima-capital",
         "nansatsu-yakushima"
       ],
       "openedBy": "kirishima-hokusatsu"

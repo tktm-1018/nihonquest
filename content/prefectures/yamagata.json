@@ -268,6 +268,12 @@
   ],
   "regions": [
     {
+      "id": "yamagata-capital",
+      "name": "山形市[やまがたし]エリア",
+      "motifs": [],
+      "start": true
+    },
+    {
       "id": "murayama-tendo",
       "name": "村山[むらやま]・天童[てんどう]エリア",
       "motifs": [
@@ -276,7 +282,6 @@
         "shogi-koma",
         "imoni"
       ],
-      "start": true,
       "boss": {
         "monsterId": "yamagata-ryuo-koma",
         "level": 18
@@ -321,6 +326,13 @@
     }
   ],
   "regionGates": [
+    {
+      "between": [
+        "yamagata-capital",
+        "murayama-tendo"
+      ],
+      "openedBy": "yamagata-capital"
+    },
     {
       "between": [
         "murayama-tendo",

@@ -20,7 +20,8 @@ describe('青森の 名所エリアの テーマ', () => {
 
   it('エリアごとに 地面が 1 しゅるい（道・海・さかいの 山なみ・ゆけむり は のぞく）', () => {
     const themes = FIELD_LOOKS.aomori!.regionThemes!;
-    expect(Object.keys(themes).sort()).toEqual([...ids].sort());
+    // 県庁所在地の エリア（町）は テーマ なし（町の 通りの 地面）
+    expect(Object.keys(themes).sort()).toEqual(ids.filter((id) => id !== 'aomori-capital').sort());
     for (let y = 0; y < field.height; y++)
       for (let x = 0; x < w; x++) {
         const ch = rows[y]![x]!;
@@ -28,6 +29,7 @@ describe('青森の 名所エリアの テーマ', () => {
         const t = bg[y * w + x]!;
         if (KEEP.has(t)) continue;
         const region = ids[ch.charCodeAt(0) - 97]!;
+        if (!themes[region]) continue;
         expect(REGION_GROUNDS[themes[region]!.ground] as readonly number[], `${region} ${x},${y}`).toContain(
           t,
         );

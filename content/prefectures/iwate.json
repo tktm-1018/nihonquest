@@ -309,6 +309,12 @@
   ],
   "regions": [
     {
+      "id": "iwate-capital",
+      "name": "盛岡市[もりおかし]エリア",
+      "motifs": [],
+      "start": true
+    },
+    {
       "id": "morioka-hachimantai",
       "name": "盛岡[もりおか]・八幡平[はちまんたい]エリア",
       "motifs": [
@@ -317,7 +323,6 @@
         "morioka-reimen",
         "wanko"
       ],
-      "start": true,
       "boss": {
         "monsterId": "iwate-hayate-kamoshika",
         "level": 15
@@ -365,7 +370,14 @@
   "regionGates": [
     {
       "between": [
-        "morioka-hachimantai",
+        "iwate-capital",
+        "morioka-hachimantai"
+      ],
+      "openedBy": "iwate-capital"
+    },
+    {
+      "between": [
+        "iwate-capital",
         "ryusendo-kitasanriku"
       ],
       "openedBy": "morioka-hachimantai"

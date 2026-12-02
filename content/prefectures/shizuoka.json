@@ -256,6 +256,12 @@
   ],
   "regions": [
     {
+      "id": "shizuoka-capital",
+      "name": "静岡市[しずおかし]エリア",
+      "motifs": [],
+      "start": true
+    },
+    {
       "id": "suruga-shizuoka",
       "name": "駿河[するが]・静岡[しずおか]エリア",
       "motifs": [
@@ -264,7 +270,6 @@
         "shizuoka-cha",
         "yaizu-katsuo"
       ],
-      "start": true,
       "boss": {
         "monsterId": "shizuoka-chabashira",
         "level": 31
@@ -300,7 +305,14 @@
   "regionGates": [
     {
       "between": [
-        "suruga-shizuoka",
+        "shizuoka-capital",
+        "suruga-shizuoka"
+      ],
+      "openedBy": "shizuoka-capital"
+    },
+    {
+      "between": [
+        "shizuoka-capital",
         "fuji-izu"
       ],
       "openedBy": "suruga-shizuoka"

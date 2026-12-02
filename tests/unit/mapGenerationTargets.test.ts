@@ -64,6 +64,7 @@ describe('map generation write targets', () => {
       linksOnly: false,
       worldMapOnly: false,
       decorateOnly: false,
+      fieldsOnly: false,
       kinds: ['field'],
     });
   });
@@ -80,6 +81,7 @@ describe('map generation write targets', () => {
       linksOnly: false,
       worldMapOnly: true,
       decorateOnly: false,
+      fieldsOnly: false,
       kinds: ['field'],
     });
   });

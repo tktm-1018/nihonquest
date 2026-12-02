@@ -91,6 +91,12 @@
   ],
   "regions": [
     {
+      "id": "kumamoto-capital",
+      "name": "熊本市[くまもとし]エリア",
+      "motifs": [],
+      "start": true
+    },
+    {
       "id": "kumamoto-kenou",
       "name": "熊本[くまもと]・県央[けんおう]エリア",
       "motifs": [
@@ -98,7 +104,6 @@
         "yamaga-toro",
         "kumamoto-suika"
       ],
-      "start": true,
       "boss": {
         "monsterId": "kumamoto-suikabuto",
         "level": 47
@@ -136,6 +141,13 @@
   "regionGates": [
     {
       "between": [
+        "kumamoto-capital",
+        "kumamoto-kenou"
+      ],
+      "openedBy": "kumamoto-capital"
+    },
+    {
+      "between": [
         "kumamoto-kenou",
         "aso-kikuchi"
       ],
@@ -143,7 +155,7 @@
     },
     {
       "between": [
-        "kumamoto-kenou",
+        "kumamoto-capital",
         "yatsushiro-amakusa"
       ],
       "openedBy": "aso-kikuchi"

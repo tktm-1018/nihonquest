@@ -272,6 +272,12 @@
   ],
   "regions": [
     {
+      "id": "akita-capital",
+      "name": "秋田市[あきたし]エリア",
+      "motifs": [],
+      "start": true
+    },
+    {
       "id": "akita-oga-ogata",
       "name": "秋田[あきた]・男鹿[おが]・大潟[おおがた]エリア",
       "motifs": [
@@ -279,7 +285,6 @@
         "namahage",
         "ogata-okome"
       ],
-      "start": true,
       "boss": {
         "monsterId": "akita-kiritanpo-nabe",
         "level": 17
@@ -325,6 +330,13 @@
     }
   ],
   "regionGates": [
+    {
+      "between": [
+        "akita-capital",
+        "akita-oga-ogata"
+      ],
+      "openedBy": "akita-capital"
+    },
     {
       "between": [
         "akita-oga-ogata",

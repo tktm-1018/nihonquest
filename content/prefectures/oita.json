@@ -84,6 +84,12 @@
   ],
   "regions": [
     {
+      "id": "oita-capital",
+      "name": "大分市[おおいたし]エリア",
+      "motifs": [],
+      "start": true
+    },
+    {
       "id": "oita-beppu",
       "name": "大分[おおいた]・別府[べっぷ]エリア",
       "motifs": [
@@ -91,7 +97,6 @@
         "usuki-sekibutsu",
         "seki-aji"
       ],
-      "start": true,
       "boss": {
         "monsterId": "oita-oozeki-aji",
         "level": 48
@@ -126,6 +131,13 @@
     }
   ],
   "regionGates": [
+    {
+      "between": [
+        "oita-capital",
+        "oita-beppu"
+      ],
+      "openedBy": "oita-capital"
+    },
     {
       "between": [
         "oita-beppu",

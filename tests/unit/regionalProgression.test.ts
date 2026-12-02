@@ -27,10 +27,11 @@ describe('全国の地域進行', () => {
   it('地域のぬしレベルが経験値表の上限内で全国の進行順に上がる', async () => {
     const c = await content();
     const areaIds = c.world.islands.flatMap((island) => island.areas);
-    const aomoriLevels = c.areas.get('aomori')!.regions.map((region) => region.boss!.level);
-    const nationwideLevels = areaIds
-      .filter((areaId) => areaId !== 'aomori')
-      .flatMap((areaId) => c.areas.get(areaId)!.regions.map((region) => region.boss!.level));
+    // 県庁所在地の エリア（町）には ぬしが いない
+    const levels = (areaId: string) =>
+      c.areas.get(areaId)!.regions.flatMap((region) => (region.boss ? [region.boss.level] : []));
+    const aomoriLevels = levels('aomori');
+    const nationwideLevels = areaIds.filter((areaId) => areaId !== 'aomori').flatMap(levels);
 
     expect(aomoriLevels, '青森の既存バランス').toEqual([3, 4, 6, 7, 8, 10, 11, 12, 13, 14]);
     expect(nationwideLevels, '青森後の全国レベル曲線').toEqual(
@@ -88,51 +89,57 @@ describe('全国の地域進行', () => {
           .map((encounter) => [encounter.region!, encounter]),
       );
       expect([...tables.keys()].sort(), `${areaId}: encounter regions`).toEqual(
-        area.regions.map((region) => region.id).sort(),
+        area.regions
+          .filter((region) => region.boss)
+          .map((region) => region.id)
+          .sort(),
       );
 
       const seen = new Set<string>();
       const earlierFocals = new Set<string>();
       const bosses = new Set<string>();
-      area.regions.forEach((region, index) => {
-        expect(region.boss, `${areaId}/${region.id}: boss`).toBeDefined();
-        const boss = c.monsters.get(region.boss!.monsterId)!;
-        expect(boss.area, `${areaId}/${region.id}: boss area`).toBe(areaId);
-        expect(boss.recruitRate, `${areaId}/${region.id}: boss recruit rate`).toBe(0);
-        expect(bosses.has(boss.id), `${areaId}/${region.id}: boss の重複`).toBe(false);
-        bosses.add(boss.id);
+      // 県庁所在地の エリア（町：ぬしも 出現表も ない）は のぞく
+      area.regions
+        .filter((region) => !(region.start && !region.boss))
+        .forEach((region, index) => {
+          expect(region.boss, `${areaId}/${region.id}: boss`).toBeDefined();
+          const boss = c.monsters.get(region.boss!.monsterId)!;
+          expect(boss.area, `${areaId}/${region.id}: boss area`).toBe(areaId);
+          expect(boss.recruitRate, `${areaId}/${region.id}: boss recruit rate`).toBe(0);
+          expect(bosses.has(boss.id), `${areaId}/${region.id}: boss の重複`).toBe(false);
+          bosses.add(boss.id);
 
-        const table = tables.get(region.id)!;
-        expect(
-          table.table.reduce((total, entry) => total + entry.weight, 0),
-          `${areaId}/${region.id}: encounter weight`,
-        ).toBe(100);
-        const highestWeight = Math.max(...table.table.map((entry) => entry.weight));
-        const focalEntries = table.table.filter((entry) => entry.weight === highestWeight);
-        expect.soft(focalEntries, `${areaId}/${region.id}: unique focal`).toHaveLength(1);
-        const focal = focalEntries[0] ?? table.table[0]!;
-        if (index > 0) {
+          const table = tables.get(region.id)!;
           expect(
-            table.table.some((entry) => seen.has(entry.monsterId)),
-            `${areaId}/${region.id}: earlier monster carryover`,
-          ).toBe(true);
-          const focalCarryovers = table.table.filter((entry) => earlierFocals.has(entry.monsterId));
-          expect
-            .soft(focalCarryovers.length, `${areaId}/${region.id}: earlier focal carryover`)
-            .toBeGreaterThan(0);
-          for (const entry of focalCarryovers) {
-            if (entry.monsterId === focal.monsterId) continue;
+            table.table.reduce((total, entry) => total + entry.weight, 0),
+            `${areaId}/${region.id}: encounter weight`,
+          ).toBe(100);
+          const highestWeight = Math.max(...table.table.map((entry) => entry.weight));
+          const focalEntries = table.table.filter((entry) => entry.weight === highestWeight);
+          expect.soft(focalEntries, `${areaId}/${region.id}: unique focal`).toHaveLength(1);
+          const focal = focalEntries[0] ?? table.table[0]!;
+          if (index > 0) {
+            expect(
+              table.table.some((entry) => seen.has(entry.monsterId)),
+              `${areaId}/${region.id}: earlier monster carryover`,
+            ).toBe(true);
+            const focalCarryovers = table.table.filter((entry) => earlierFocals.has(entry.monsterId));
             expect
-              .soft(entry.weight, `${areaId}/${region.id}: ${entry.monsterId} carryover weight`)
-              .toBeGreaterThanOrEqual(5);
-            expect
-              .soft(entry.weight, `${areaId}/${region.id}: ${entry.monsterId} carryover weight`)
-              .toBeLessThanOrEqual(30);
+              .soft(focalCarryovers.length, `${areaId}/${region.id}: earlier focal carryover`)
+              .toBeGreaterThan(0);
+            for (const entry of focalCarryovers) {
+              if (entry.monsterId === focal.monsterId) continue;
+              expect
+                .soft(entry.weight, `${areaId}/${region.id}: ${entry.monsterId} carryover weight`)
+                .toBeGreaterThanOrEqual(5);
+              expect
+                .soft(entry.weight, `${areaId}/${region.id}: ${entry.monsterId} carryover weight`)
+                .toBeLessThanOrEqual(30);
+            }
           }
-        }
-        earlierFocals.add(focal.monsterId);
-        table.table.forEach((entry) => seen.add(entry.monsterId));
-      });
+          earlierFocals.add(focal.monsterId);
+          table.table.forEach((entry) => seen.add(entry.monsterId));
+        });
 
       const normalBaseMonsters = [...c.monsters.values()]
         .filter((monster) => monster.area === areaId && monster.recruitRate > 0 && monster.evolution)

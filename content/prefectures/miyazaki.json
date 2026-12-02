@@ -84,6 +84,12 @@
   ],
   "regions": [
     {
+      "id": "miyazaki-capital",
+      "name": "宮崎市[みやざきし]エリア",
+      "motifs": [],
+      "start": true
+    },
+    {
       "id": "miyazaki-kenou",
       "name": "宮崎[みやざき]・県央[けんおう]エリア",
       "motifs": [
@@ -92,7 +98,6 @@
         "chicken-nanban",
         "hyuganatsu"
       ],
-      "start": true,
       "boss": {
         "monsterId": "miyazaki-kanjuku-mango",
         "level": 49
@@ -126,6 +131,13 @@
     }
   ],
   "regionGates": [
+    {
+      "between": [
+        "miyazaki-capital",
+        "miyazaki-kenou"
+      ],
+      "openedBy": "miyazaki-capital"
+    },
     {
       "between": [
         "miyazaki-kenou",

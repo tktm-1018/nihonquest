@@ -267,6 +267,12 @@
   ],
   "regions": [
     {
+      "id": "tottori-capital",
+      "name": "鳥取市[とっとりし]エリア",
+      "motifs": [],
+      "start": true
+    },
+    {
       "id": "inaba",
       "name": "因幡[いなば]エリア",
       "motifs": [
@@ -275,7 +281,6 @@
         "rakkyo",
         "inshu-washi"
       ],
-      "start": true,
       "boss": {
         "monsterId": "tottori-rakkyo-musha",
         "level": 38
@@ -309,6 +314,13 @@
     }
   ],
   "regionGates": [
+    {
+      "between": [
+        "tottori-capital",
+        "inaba"
+      ],
+      "openedBy": "tottori-capital"
+    },
     {
       "between": [
         "inaba",

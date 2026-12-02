@@ -43,6 +43,24 @@ interface RegionProgress {
 }
 
 /**
+ * 関所が ひらいているか。openedBy の エリアに ぬしが いない（県庁所在地の 町の エリア）なら
+ * さいしょから ひらいている。ぬしが いれば その ぬしを たおすと ひらく
+ */
+export function regionGateOpen(
+  progress: RegionProgress | null | undefined,
+  area: { id: string; regions: readonly { id: string; boss?: unknown }[] },
+  openedBy: string,
+): boolean {
+  const opener = area.regions.find((region) => region.id === openedBy);
+  return (opener !== undefined && !opener.boss) || regionBossDefeated(progress, area.id, openedBy);
+}
+
+/** 県庁所在地の 町の エリア（ぬしの いない start の エリア）。モンスターは 出ない */
+export function isCapitalRegion(region: { start?: boolean; boss?: unknown } | undefined): boolean {
+  return !!region?.start && !region.boss;
+}
+
+/**
  * 地域制を追加する前に県をクリアしたセーブも、その県の地域ボスを撃破済みとして扱う。
  * これにより既存プレイヤーの関所や地図を再ロックしない。
  */

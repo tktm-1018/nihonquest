@@ -84,6 +84,12 @@
   ],
   "regions": [
     {
+      "id": "saitama-capital",
+      "name": "さいたま市[し]エリア",
+      "motifs": [],
+      "start": true
+    },
+    {
       "id": "saitama-kentou",
       "name": "さいたま・県東[けんとう]エリア",
       "motifs": [
@@ -91,7 +97,6 @@
         "soka-senbei",
         "iwatsuki-hina"
       ],
-      "start": true,
       "boss": {
         "monsterId": "saitama-dai-barissen",
         "level": 23
@@ -126,6 +131,13 @@
     }
   ],
   "regionGates": [
+    {
+      "between": [
+        "saitama-capital",
+        "saitama-kentou"
+      ],
+      "openedBy": "saitama-capital"
+    },
     {
       "between": [
         "saitama-kentou",

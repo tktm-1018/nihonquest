@@ -475,6 +475,8 @@ describe('名所エリア（青森）', () => {
         if (open.has(g.openedBy) && g.between.some((id) => open.has(id)))
           g.between.forEach((id) => open.add(id));
     expect([...open].sort()).toEqual([...ids].sort());
-    for (const r of a.regions) expect(c.monsters.has(r.boss!.monsterId), r.id).toBe(true);
+    // 県庁所在地の エリア（町）いがいには ぬしが いる
+    for (const r of a.regions.filter((region) => !region.id.endsWith('-capital')))
+      expect(c.monsters.has(r.boss!.monsterId), r.id).toBe(true);
   });
 });

@@ -217,8 +217,9 @@ describe('content loader', () => {
     monsters.set(aomori.boss!, { ...monsters.get(aomori.boss!)!, area: 'iwate' });
     aomori.midBoss = 'missing-midboss';
     aomori.regions.forEach((region) => (region.start = false));
-    aomori.regions[0]!.motifs.push('missing-motif');
-    aomori.regions[0]!.boss!.monsterId = 'missing-region-boss';
+    const nebuta = aomori.regions.find((region) => region.id === 'nebuta')!;
+    nebuta.motifs.push('missing-motif');
+    nebuta.boss!.monsterId = 'missing-region-boss';
     aomori.regionGates.push({ between: ['missing-region', 'missing-region'], openedBy: 'missing-region' });
     aomori.encounters[0]!.region = 'missing-region';
     areas.set(aomori.id, aomori);
@@ -239,7 +240,7 @@ describe('content loader', () => {
     const c = await loadContent(read);
     const areas = new Map(c.areas);
     const aomori = structuredClone(areas.get('aomori')!);
-    const region = aomori.regions[0]!;
+    const region = aomori.regions.find((candidate) => candidate.boss)!;
     region.boss!.level = Math.min(c.xp.hero.length, c.xp.monster.length) + 1;
     areas.set(aomori.id, aomori);
 
@@ -278,15 +279,17 @@ describe('content loader', () => {
     const c = await loadContent(read);
     const areas = new Map(c.areas);
     const aomori = structuredClone(areas.get('aomori')!);
-    const region = aomori.regions[0]!;
+    const region = aomori.regions.find((candidate) => candidate.boss)!;
     aomori.encounters = aomori.encounters.filter(
       (encounter) => encounter.region !== region.id || encounter.zone !== 'field',
     );
     areas.set(aomori.id, aomori);
 
     expect(findBrokenReferences({ ...c, areas })).toContain(
-      `area "aomori": region "${region.id}" の field encounter はちょうど1つ必要です（0件）`,
+      `area "aomori": region "${region.id}" の field encounter は1つ（県庁所在地の エリアは 0）必要です（0件）`,
     );
+    // 県庁所在地の エリア（町）は 出現表が ない
+    expect(findBrokenReferences(c).filter((error) => error.includes('-capital'))).toEqual([]);
   });
 
   it('地域別 field 出現表の weight 合計が100であることを検証する', async () => {
@@ -340,8 +343,9 @@ describe('content loader', () => {
     const c = await loadContent(read);
     const areas = new Map(c.areas);
     const aomori = structuredClone(areas.get('aomori')!);
-    const duplicate = aomori.regions[0]!.motifs[0]!;
-    aomori.regions[1]!.motifs.push(duplicate);
+    const [first, second] = aomori.regions.filter((region) => region.motifs.length);
+    const duplicate = first!.motifs[0]!;
+    second!.motifs.push(duplicate);
     const missing = aomori.motifs.at(-1)!.id;
     for (const region of aomori.regions) region.motifs = region.motifs.filter((id) => id !== missing);
     areas.set(aomori.id, aomori);

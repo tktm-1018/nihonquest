@@ -274,13 +274,18 @@
   ],
   "regions": [
     {
+      "id": "shimane-capital",
+      "name": "松江市[まつえし]エリア",
+      "motifs": [],
+      "start": true
+    },
+    {
       "id": "matsue",
       "name": "松江[まつえ]エリア",
       "motifs": [
         "matsue-jo",
         "shinjiko-shijimi"
       ],
-      "start": true,
       "boss": {
         "monsterId": "shimane-tenshu-chidori",
         "level": 39
@@ -317,6 +322,13 @@
     }
   ],
   "regionGates": [
+    {
+      "between": [
+        "shimane-capital",
+        "matsue"
+      ],
+      "openedBy": "shimane-capital"
+    },
     {
       "between": [
         "matsue",

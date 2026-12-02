@@ -125,12 +125,20 @@ export interface InterPrefectureDestinationProgress {
   counters: Readonly<Record<string, number>>;
 }
 
-/** 攻略前は通常入口へ送り、攻略後または開発者中は県境同士をつなぐ。セーブは変更しない。 */
+/** 県の フィールドに 着いた ときに 立つ 県庁所在地の 町（spawn） */
+export const CAPITAL_TOWN_SPAWN = 'spawn';
+
+/**
+ * 歩いて 県境を こえる ときは、攻略前は通常入口へ送り、攻略後または開発者中は県境同士をつなぐ。
+ * 橋・トンネル・船で ワープする ときは いつも 着いた 県の 県庁所在地の 町へ
+ * （2026-12-02「他県から ワープする 時は 県庁所在地の 街に」）。セーブは変更しない。
+ */
 export function interPrefectureDestinationSpawn(
   link: InterPrefectureLink,
   progress: InterPrefectureDestinationProgress,
   devAll: boolean,
 ): string {
+  if (link.infrastructure !== 'landBorder' && link.targetMap.endsWith('-field')) return CAPITAL_TOWN_SPAWN;
   return devAll ||
     areaTravelCompleted(progress, link.targetArea) ||
     progress.counters[interPrefectureArrivalKey(link.targetArea)]

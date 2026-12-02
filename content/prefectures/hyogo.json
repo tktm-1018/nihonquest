@@ -254,6 +254,12 @@
   ],
   "regions": [
     {
+      "id": "hyogo-capital",
+      "name": "神戸市[こうべし]エリア",
+      "motifs": [],
+      "start": true
+    },
+    {
       "id": "kobe-akashi-awaji",
       "name": "神戸[こうべ]・明石[あかし]・淡路[あわじ]エリア",
       "motifs": [
@@ -264,7 +270,6 @@
         "awaji-ningyo",
         "awaji-senko"
       ],
-      "start": true,
       "boss": {
         "monsterId": "hyogo-takotsubo-daisho",
         "level": 35
@@ -301,7 +306,14 @@
   "regionGates": [
     {
       "between": [
-        "kobe-akashi-awaji",
+        "hyogo-capital",
+        "kobe-akashi-awaji"
+      ],
+      "openedBy": "hyogo-capital"
+    },
+    {
+      "between": [
+        "hyogo-capital",
         "harima-tanba"
       ],
       "openedBy": "kobe-akashi-awaji"

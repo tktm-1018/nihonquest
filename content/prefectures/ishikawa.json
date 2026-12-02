@@ -256,6 +256,12 @@
   ],
   "regions": [
     {
+      "id": "ishikawa-capital",
+      "name": "金沢市[かなざわし]エリア",
+      "motifs": [],
+      "start": true
+    },
+    {
       "id": "kanazawa-kaga",
       "name": "金沢[かなざわ]・加賀[かが]エリア",
       "motifs": [
@@ -265,7 +271,6 @@
         "kanazawa-kinpaku",
         "kano-gani"
       ],
-      "start": true,
       "boss": {
         "monsterId": "ishikawa-kinran-ageha",
         "level": 28
@@ -300,7 +305,14 @@
   "regionGates": [
     {
       "between": [
-        "kanazawa-kaga",
+        "ishikawa-capital",
+        "kanazawa-kaga"
+      ],
+      "openedBy": "ishikawa-capital"
+    },
+    {
+      "between": [
+        "ishikawa-capital",
         "chirihama-wajima"
       ],
       "openedBy": "kanazawa-kaga"

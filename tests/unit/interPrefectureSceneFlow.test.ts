@@ -146,7 +146,7 @@ describe('県境リンクのSceneフロー', () => {
     expect(playSfx).toHaveBeenNthCalledWith(1, 'warp');
     expect(playSfx).toHaveBeenNthCalledWith(2, 'warp');
     expect(presentInterPrefectureTravel).toHaveBeenCalledTimes(2);
-    expect(input.talk).toHaveBeenCalledTimes(1);
-    expect(input.talk.mock.calls[0]![0][0]!.text).toContain('最初');
+    // 橋・トンネル・船は いつも 県庁所在地の 町（spawn）に 着くので、「最初の 地域まで 移動」の 説明は 出さない
+    expect(input.talk).not.toHaveBeenCalled();
   });
 });

@@ -223,13 +223,18 @@
   ],
   "regions": [
     {
+      "id": "osaka-capital",
+      "name": "大阪市[おおさかし]エリア",
+      "motifs": [],
+      "start": true
+    },
+    {
       "id": "osaka-city",
       "name": "大阪市[おおさかし]エリア",
       "motifs": [
         "osaka-jo",
         "takoyaki"
       ],
-      "start": true,
       "boss": {
         "monsterId": "osaka-takoyaki-sencho",
         "level": 36
@@ -263,6 +268,13 @@
     }
   ],
   "regionGates": [
+    {
+      "between": [
+        "osaka-capital",
+        "osaka-city"
+      ],
+      "openedBy": "osaka-capital"
+    },
     {
       "between": [
         "osaka-city",

@@ -230,6 +230,12 @@
   ],
   "regions": [
     {
+      "id": "kagawa-capital",
+      "name": "高松市[たかまつし]エリア",
+      "motifs": [],
+      "start": true
+    },
+    {
       "id": "takamatsu-shodoshima",
       "name": "高松[たかまつ]・小豆島[しょうどしま]エリア",
       "motifs": [
@@ -238,7 +244,6 @@
         "shodoshima-olive",
         "ajiishi"
       ],
-      "start": true,
       "boss": {
         "monsterId": "kagawa-minoribu",
         "level": 42
@@ -271,6 +276,13 @@
     }
   ],
   "regionGates": [
+    {
+      "between": [
+        "kagawa-capital",
+        "takamatsu-shodoshima"
+      ],
+      "openedBy": "kagawa-capital"
+    },
     {
       "between": [
         "takamatsu-shodoshima",

@@ -234,6 +234,12 @@
   ],
   "regions": [
     {
+      "id": "saga-capital",
+      "name": "佐賀市[さがし]エリア",
+      "motifs": [],
+      "start": true
+    },
+    {
       "id": "saga-ariake",
       "name": "佐賀[さが]・有明[ありあけ]エリア",
       "motifs": [
@@ -241,7 +247,6 @@
         "mutsugoro",
         "saga-nori"
       ],
-      "start": true,
       "boss": {
         "monsterId": "saga-higata-taisho",
         "level": 46
@@ -275,6 +280,13 @@
     }
   ],
   "regionGates": [
+    {
+      "between": [
+        "saga-capital",
+        "saga-ariake"
+      ],
+      "openedBy": "saga-capital"
+    },
     {
       "between": [
         "saga-ariake",

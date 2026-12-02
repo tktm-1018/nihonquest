@@ -84,6 +84,12 @@
   ],
   "regions": [
     {
+      "id": "ibaraki-capital",
+      "name": "水戸市[みとし]エリア",
+      "motifs": [],
+      "start": true
+    },
+    {
       "id": "mito-hitachi",
       "name": "水戸[みと]・ひたちエリア",
       "motifs": [
@@ -92,7 +98,6 @@
         "natto",
         "hoshiimo"
       ],
-      "start": true,
       "boss": {
         "monsterId": "ibaraki-aozora-hime",
         "level": 21
@@ -128,6 +133,13 @@
   "regionGates": [
     {
       "between": [
+        "ibaraki-capital",
+        "mito-hitachi"
+      ],
+      "openedBy": "ibaraki-capital"
+    },
+    {
+      "between": [
         "mito-hitachi",
         "daigo-kasama"
       ],
@@ -135,7 +147,7 @@
     },
     {
       "between": [
-        "mito-hitachi",
+        "ibaraki-capital",
         "tsukuba-kasumigaura"
       ],
       "openedBy": "daigo-kasama"

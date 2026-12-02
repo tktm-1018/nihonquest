@@ -54,11 +54,13 @@ const GAP = 3;
  * （1.3 倍にしたあと、2026-09-15 に「マップの広さは 1.5 倍に」と言われて 1.3 × 1.5）
  */
 const WALK_SCALE = 1.95;
+/** 2026-12-02「道が 細いので、マップの 広さを 縦横 それぞれ 1.2 倍に」（県の フィールドと 離島） */
+const ROOMY = 1.2;
 const FIELD = {
   margin: 3,
-  maxW: Math.round(52 * WALK_SCALE),
-  maxH: Math.round(44 * WALK_SCALE),
-  landTiles: Math.round(700 * WALK_SCALE ** 2),
+  maxW: Math.round(52 * WALK_SCALE * ROOMY),
+  maxH: Math.round(44 * WALK_SCALE * ROOMY),
+  landTiles: Math.round(700 * (WALK_SCALE * ROOMY) ** 2),
 };
 /**
  * 名所エリアに 分けた 県は、エリアごとに 歩ける 広さが いるので さらに 広げる（縦横の 倍率）。
@@ -72,7 +74,11 @@ const FIELD_EXTRA_SCALE: Readonly<Record<string, number>> = { aomori: 1.95 };
  * 表示サイズは UI 側で 400px に収めるため、地理データだけを高解像度に保つ。
  */
 const ISLAND = { margin: 6, maxW: 176, maxH: 182 };
-const ENCLAVE = { margin: 2, maxW: Math.round(44 * WALK_SCALE), maxH: Math.round(34 * WALK_SCALE) };
+const ENCLAVE = {
+  margin: 2,
+  maxW: Math.round(44 * WALK_SCALE * ROOMY),
+  maxH: Math.round(34 * WALK_SCALE * ROOMY),
+};
 
 /** マスの何割がその県なら、その県の陸にするか */
 const OWN_MIN = 0.45;

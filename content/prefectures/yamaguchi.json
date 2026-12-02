@@ -230,6 +230,12 @@
   ],
   "regions": [
     {
+      "id": "yamaguchi-capital",
+      "name": "山口市[やまぐちし]エリア",
+      "motifs": [],
+      "start": true
+    },
+    {
       "id": "yamaguchi-hagi",
       "name": "山口[やまぐち]・萩[はぎ]エリア",
       "motifs": [
@@ -238,7 +244,6 @@
         "hagi",
         "hagiyaki"
       ],
-      "start": true,
       "boss": {
         "monsterId": "yamaguchi-noborigaman",
         "level": 40
@@ -271,6 +276,13 @@
     }
   ],
   "regionGates": [
+    {
+      "between": [
+        "yamaguchi-capital",
+        "yamaguchi-hagi"
+      ],
+      "openedBy": "yamaguchi-capital"
+    },
     {
       "between": [
         "yamaguchi-hagi",

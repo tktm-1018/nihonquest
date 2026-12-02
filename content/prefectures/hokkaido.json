@@ -140,13 +140,18 @@
   ],
   "regions": [
     {
+      "id": "hokkaido-capital",
+      "name": "札幌市[さっぽろし]エリア",
+      "motifs": [],
+      "start": true
+    },
+    {
       "id": "sapporo-ishikari",
       "name": "札幌[さっぽろ]・石狩[いしかり]エリア",
       "motifs": [
         "yuki-matsuri",
         "yubari-melon"
       ],
-      "start": true,
       "boss": {
         "monsterId": "hokkaido-dodeka-melon",
         "level": 20
@@ -212,7 +217,14 @@
   "regionGates": [
     {
       "between": [
-        "sapporo-ishikari",
+        "hokkaido-capital",
+        "sapporo-ishikari"
+      ],
+      "openedBy": "hokkaido-capital"
+    },
+    {
+      "between": [
+        "hokkaido-capital",
         "hakodate-iburi"
       ],
       "openedBy": "sapporo-ishikari"

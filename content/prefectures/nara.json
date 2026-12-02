@@ -237,6 +237,12 @@
   ],
   "regions": [
     {
+      "id": "nara-capital",
+      "name": "奈良市[ならし]エリア",
+      "motifs": [],
+      "start": true
+    },
+    {
       "id": "nara-ikoma",
       "name": "奈良[なら]・生駒[いこま]エリア",
       "motifs": [
@@ -245,7 +251,6 @@
         "nara-zumi",
         "takayama-chasen"
       ],
-      "start": true,
       "boss": {
         "monsterId": "nara-sumiryu",
         "level": 37
@@ -281,7 +286,14 @@
   "regionGates": [
     {
       "between": [
-        "nara-ikoma",
+        "nara-capital",
+        "nara-ikoma"
+      ],
+      "openedBy": "nara-capital"
+    },
+    {
+      "between": [
+        "nara-capital",
         "ikaruga-asuka"
       ],
       "openedBy": "nara-ikoma"

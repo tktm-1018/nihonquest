@@ -234,6 +234,12 @@
   ],
   "regions": [
     {
+      "id": "fukuoka-capital",
+      "name": "福岡市[ふくおかし]エリア",
+      "motifs": [],
+      "start": true
+    },
+    {
       "id": "fukuoka-chikuzen",
       "name": "福岡[ふくおか]・筑前[ちくぜん]エリア",
       "motifs": [
@@ -241,7 +247,6 @@
         "akizuki",
         "hakata-ramen"
       ],
-      "start": true,
       "boss": {
         "monsterId": "fukuoka-kaedama-oh",
         "level": 45
@@ -275,6 +280,13 @@
     }
   ],
   "regionGates": [
+    {
+      "between": [
+        "fukuoka-capital",
+        "fukuoka-chikuzen"
+      ],
+      "openedBy": "fukuoka-capital"
+    },
     {
       "between": [
         "fukuoka-chikuzen",

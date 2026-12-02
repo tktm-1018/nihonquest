@@ -92,9 +92,9 @@ describe('青森の 町の 通り（フィールドの 道ぞいの 建物に �
       plan.houses.map((p) => `${STREET_SPECS[p.kind as 'shop'].w}x${STREET_SPECS[p.kind as 'shop'].h}`),
     );
     expect(sizes.size).toBeGreaterThanOrEqual(4);
-    const homes = plan.fillers.filter((p) => STREET_SPECS[p.kind as 'shop'].w > 2);
-    expect(homes.length).toBeGreaterThanOrEqual(4);
-    expect(new Set(homes.map((p) => p.kind)).size).toBeGreaterThanOrEqual(3);
+    // 2026-12-02「町が せまい」→ 建物の あいだを 2 マス あけるので、すきまは 家より かざり（ふんすい・街灯・花だん）が 多い
+    expect(plan.fillers.length).toBeGreaterThanOrEqual(4);
+    expect(new Set(plan.fillers.map((p) => p.kind)).size).toBeGreaterThanOrEqual(3);
     // 建物の 絵が 置かれ、とびら いがいは 通れない
     const decor = layer(field, 'decor')!.data!;
     const col = layer(field, 'collision')!.data!;

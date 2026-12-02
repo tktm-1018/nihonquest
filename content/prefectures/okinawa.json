@@ -105,6 +105,12 @@
   ],
   "regions": [
     {
+      "id": "okinawa-capital",
+      "name": "那覇市[なはし]エリア",
+      "motifs": [],
+      "start": true
+    },
+    {
       "id": "naha-nanbu",
       "name": "那覇[なは]・南部[なんぶ]エリア",
       "motifs": [
@@ -112,7 +118,6 @@
         "sefa-utaki",
         "bingata"
       ],
-      "start": true,
       "boss": {
         "monsterId": "okinawa-niji-kurage",
         "level": 50
@@ -152,7 +157,14 @@
   "regionGates": [
     {
       "between": [
-        "naha-nanbu",
+        "okinawa-capital",
+        "naha-nanbu"
+      ],
+      "openedBy": "okinawa-capital"
+    },
+    {
+      "between": [
+        "okinawa-capital",
         "chubu-yanbaru"
       ],
       "openedBy": "naha-nanbu"

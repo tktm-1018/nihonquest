@@ -237,6 +237,12 @@
   ],
   "regions": [
     {
+      "id": "yamanashi-capital",
+      "name": "甲府市[こうふし]エリア",
+      "motifs": [],
+      "start": true
+    },
+    {
       "id": "kofu-katsunuma",
       "name": "甲府[こうふ]・勝沼[かつぬま]エリア",
       "motifs": [
@@ -245,7 +251,6 @@
         "momo",
         "houtou"
       ],
-      "start": true,
       "boss": {
         "monsterId": "yamanashi-tawawa-budou",
         "level": 30
@@ -279,6 +284,13 @@
     }
   ],
   "regionGates": [
+    {
+      "between": [
+        "yamanashi-capital",
+        "kofu-katsunuma"
+      ],
+      "openedBy": "yamanashi-capital"
+    },
     {
       "between": [
         "kofu-katsunuma",

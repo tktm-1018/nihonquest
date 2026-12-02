@@ -91,6 +91,12 @@
   ],
   "regions": [
     {
+      "id": "tokyo-capital",
+      "name": "東京[とうきょう]エリア",
+      "motifs": [],
+      "start": true
+    },
+    {
       "id": "tokyo-23ku",
       "name": "東京[とうきょう]・23区[く]エリア",
       "motifs": [
@@ -98,7 +104,6 @@
         "nerima-daikon",
         "edo-kiriko"
       ],
-      "start": true,
       "boss": {
         "monsterId": "tokyo-kagayakiriko",
         "level": 25
@@ -136,14 +141,21 @@
   "regionGates": [
     {
       "between": [
-        "tokyo-23ku",
+        "tokyo-capital",
+        "tokyo-23ku"
+      ],
+      "openedBy": "tokyo-capital"
+    },
+    {
+      "between": [
+        "tokyo-capital",
         "musashino-izu"
       ],
       "openedBy": "tokyo-23ku"
     },
     {
       "between": [
-        "tokyo-23ku",
+        "tokyo-capital",
         "tama-okutama"
       ],
       "openedBy": "musashino-izu"

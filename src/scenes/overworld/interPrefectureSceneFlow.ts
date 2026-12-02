@@ -72,7 +72,11 @@ export async function interactWithInterPrefectureLink(
     await input.talk([{ text: t('field.interPrefecture.cross', { to: destination }) }]);
   else if (!(await presentInterPrefectureTravel(input.travelRoot, input.link, t))) return null;
   const targetSpawn = interPrefectureDestinationSpawn(input.link, input.progress, input.devAll);
-  if (targetSpawn === input.link.firstTargetSpawn && targetSpawn !== input.link.targetSpawn)
+  if (
+    input.link.infrastructure === 'landBorder' &&
+    targetSpawn === input.link.firstTargetSpawn &&
+    targetSpawn !== input.link.targetSpawn
+  )
     await input.talk([{ text: t('field.interPrefecture.firstArrivalTransfer', { to: destination }) }]);
   return {
     targetMap: input.link.targetMap,

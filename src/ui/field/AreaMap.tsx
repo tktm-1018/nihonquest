@@ -195,7 +195,9 @@ export function AreaMapOverlay({
   onWorldMap,
   onClose,
 }: AreaMapOverlayProps) {
-  const cell = Math.max(2, Math.floor(Math.min(AREA_VIEW / map.width, AREA_VIEW / map.height)));
+  // 2026-12-02 マップを 1.2 倍に したので、2 マスぶんで 入らない 大きな 県（青森）は のぞき窓に ちょうど 入る 大きさに
+  const fit = Math.min(AREA_VIEW / map.width, AREA_VIEW / map.height);
+  const cell = fit >= 2 ? Math.floor(fit) : fit;
   const mapWidth = map.width * cell;
   const mapHeight = map.height * cell;
   const [sel, setSel] = useState(0);

@@ -336,15 +336,16 @@ export function mapArrivalStory(mapKey: string, game: GameState, now = Date.now(
     state.updatedAt = now;
     return { state, lines: kyushuOkinawaChapterArrivalLines(game), presentation: 'chapter' };
   }
-  // フィールドの 通りの 町（青森）は、はじめて 建物に 入った ときに 町の お話
-  const townArea = TOWN_STORIES[isHouseMap(mapKey) ? `${areaIdFromMapKey(mapKey)}-town` : mapKey];
+  // フィールドの 通りの 町（県庁所在地の エリア）は、はじめて 建物に 入った ときに 町の お話
+  const townKey = isHouseMap(mapKey) ? `${areaIdFromMapKey(mapKey)}-town` : mapKey;
+  const townArea = TOWN_STORIES[townKey];
   if (townArea && !game.progress.counters[townStoryCounter(townArea)]) {
     const state = structuredClone(game);
     state.progress.counters[townStoryCounter(townArea)] = 1;
     state.updatedAt = now;
     return { state, lines: tohokuTownArrivalLines(townArea, game), presentation: 'arrival' };
   }
-  if (mapKey !== 'iwate-town' || hasStoryCompanion(game) || game.progress.counters[IWATE_ARRIVAL_COUNTER]) {
+  if (townKey !== 'iwate-town' || hasStoryCompanion(game) || game.progress.counters[IWATE_ARRIVAL_COUNTER]) {
     return null;
   }
   const state = structuredClone(game);

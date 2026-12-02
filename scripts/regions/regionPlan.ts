@@ -23,6 +23,8 @@ export interface RegionPlanInput {
   /** エリアごとの たね（1 つめは ぬしの 場所） */
   seeds: number[][];
   gates: RegionGateSpec[];
+  /** 前の マップの エリアを べつの エリアに まぜて 読む（県庁所在地の エリアは あとで 切り出しなおす） */
+  merge?: Record<string, string>;
 }
 
 interface PrevMap {
@@ -46,13 +48,23 @@ function reused(input: RegionPlanInput): { region: Int32Array; gates: PlacedRegi
   if (!existsSync(input.file)) return null;
   const map = JSON.parse(readFileSync(input.file, 'utf8')) as PrevMap;
   if (map.width !== input.width || map.width * map.height !== input.cellCount) return null;
+  // 県庁所在地の エリアを 切り出す 前の エリアわけ（regionPlan）が あれば それを そのまま つかう
+  const planRaw = map.properties?.find((p) => p.name === 'regionPlan')?.value;
+  const plan =
+    typeof planRaw === 'string'
+      ? (JSON.parse(planRaw) as { ids: string[]; rows: string[]; gates: PlacedRegionGate[] })
+      : null;
+  // まぜる エリアが ある のに regionPlan が ない ときは、前の さかいの 山なみが のこらないよう 引きのばしから つくりなおす
+  if (!plan && Object.keys(input.merge ?? {}).length) return null;
   const raw = map.properties?.find((p) => p.name === 'regions')?.value;
-  if (typeof raw !== 'string') return null;
-  const prev = JSON.parse(raw) as { ids: string[]; rows: string[] };
-  if (prev.ids.join(',') !== input.ids.join(',')) return null;
+  if (!plan && typeof raw !== 'string') return null;
+  const regionsProp = typeof raw === 'string' ? (JSON.parse(raw) as { ids: string[]; rows: string[] }) : null;
+  const usePlan = plan && plan.ids.join(',') === input.ids.join(',') ? plan : null;
+  const prev = usePlan ?? regionsProp;
+  if (!prev || prev.ids.join(',') !== input.ids.join(',')) return null;
   const objects = map.layers.flatMap((l) => l.objects ?? []);
-  const gates: PlacedRegionGate[] = [];
-  for (const o of objects.filter((o) => o.type === 'regionGate')) {
+  const gates: PlacedRegionGate[] = usePlan ? usePlan.gates.map((g) => ({ ...g })) : [];
+  for (const o of usePlan ? [] : objects.filter((o) => o.type === 'regionGate')) {
     const between = String(o.properties?.find((p) => p.name === 'between')?.value ?? '').split(',') as [
       string,
       string,
@@ -98,9 +110,18 @@ export function planRegions(input: RegionPlanInput): { region: Int32Array; gates
       ({ between }) => between.map((id) => input.ids.indexOf(id)) as [number, number],
     ),
   };
-  const region =
-    scaledPartition({ ...opts, file: input.file, ids: input.ids, w: input.width }) ??
-    partitionConnectedRegions(opts);
+  const scaled = scaledPartition({
+    ...opts,
+    file: input.file,
+    ids: input.ids,
+    w: input.width,
+    merge: input.merge,
+  });
+  if (!scaled)
+    console.warn(
+      `  ${input.prefId}: 前の マップを のばせないので 並べ方を 総当たりします（時間が かかります）`,
+    );
+  const region = scaled ?? partitionConnectedRegions(opts);
   const gates = applyRegionWalls({
     prefId: input.prefId,
     ids: input.ids,

@@ -240,6 +240,12 @@
   ],
   "regions": [
     {
+      "id": "kochi-capital",
+      "name": "高知市[こうちし]エリア",
+      "motifs": [],
+      "start": true
+    },
+    {
       "id": "kochi-chuo",
       "name": "高知[こうち]中央[ちゅうおう]エリア",
       "motifs": [
@@ -249,7 +255,6 @@
         "niyodogawa",
         "tosa-washi"
       ],
-      "start": true,
       "boss": {
         "monsterId": "kochi-oowashigami",
         "level": 43
@@ -282,6 +287,13 @@
     }
   ],
   "regionGates": [
+    {
+      "between": [
+        "kochi-capital",
+        "kochi-chuo"
+      ],
+      "openedBy": "kochi-capital"
+    },
     {
       "between": [
         "kochi-chuo",

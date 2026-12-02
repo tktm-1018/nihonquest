@@ -245,6 +245,12 @@
   ],
   "regions": [
     {
+      "id": "tokushima-capital",
+      "name": "徳島市[とくしまし]エリア",
+      "motifs": [],
+      "start": true
+    },
+    {
       "id": "tokushima-naruto",
       "name": "徳島[とくしま]・鳴門[なると]エリア",
       "motifs": [
@@ -253,7 +259,6 @@
         "aizome",
         "naruto-kintoki"
       ],
-      "start": true,
       "boss": {
         "monsterId": "tokushima-oo-kintoki",
         "level": 43
@@ -286,6 +291,13 @@
     }
   ],
   "regionGates": [
+    {
+      "between": [
+        "tokushima-capital",
+        "tokushima-naruto"
+      ],
+      "openedBy": "tokushima-capital"
+    },
     {
       "between": [
         "tokushima-naruto",

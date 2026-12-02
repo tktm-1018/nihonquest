@@ -3,7 +3,7 @@ import type { Area } from '../../core/content/schemas';
 import { developerVisitQuarantined } from '../../core/progression/developerTravel';
 import { areaReachableForTravel, interPrefectureAccess } from '../../core/progression/interPrefecture';
 import { canChallengeIslandBoss } from '../../core/progression/island';
-import { midBossFlag, motifStamp, regionBossDefeated } from '../../core/progression/route';
+import { midBossFlag, motifStamp, regionGateOpen } from '../../core/progression/route';
 import type { GameState } from '../../core/state/schema';
 import { regionMapTile } from '../../shared/regionVisibility';
 import type { RegionMiniView } from '../../ui/field/RegionMiniMap';
@@ -112,8 +112,7 @@ function visibleRegionTiles(
   const open = new Set(area.regions.filter((region) => revealAll || region.start).map((region) => region.id));
   if (!revealAll)
     for (const gate of area.regionGates)
-      if (regionBossDefeated(game?.progress, area.id, gate.openedBy))
-        gate.between.forEach((id) => open.add(id));
+      if (regionGateOpen(game?.progress, area, gate.openedBy)) gate.between.forEach((id) => open.add(id));
   const idAt = (x: number, y: number) => {
     const cell = grid.rows[y]?.[x];
     return cell && cell !== '.' ? (grid.ids[cell.charCodeAt(0) - 97] ?? null) : null;

@@ -497,19 +497,31 @@
               "text": "ちょうせん する？"
             }
           ],
-          "choices": ["はい", "いいえ"]
+          "choices": [
+            "はい",
+            "いいえ"
+          ]
         },
         {
           "type": "branch",
-          "condition": { "type": "choice", "key": "challenge", "equals": 0 },
+          "condition": {
+            "type": "choice",
+            "key": "challenge",
+            "equals": 0
+          },
           "then": [
             {
               "type": "question",
               "key": "score",
               "request": {
                 "subject": "sansu",
-                "gradeRange": [1, 2],
-                "tags": ["theme:ringo"],
+                "gradeRange": [
+                  1,
+                  2
+                ],
+                "tags": [
+                  "theme:ringo"
+                ],
                 "type": "number-build"
               }
             },
@@ -555,7 +567,10 @@
                 }
               ]
             },
-            { "type": "set-flag", "flag": "aomori-ev-ringoen" },
+            {
+              "type": "set-flag",
+              "flag": "aomori-ev-ringoen"
+            },
             {
               "type": "dialogue",
               "lines": [
@@ -1044,12 +1059,17 @@
   },
   "regions": [
     {
+      "id": "aomori-capital",
+      "name": "青森市[あおもりし]エリア",
+      "motifs": [],
+      "start": true
+    },
+    {
       "id": "nebuta",
       "name": "ねぶた祭[まつり]エリア",
       "motifs": [
         "nebuta"
       ],
-      "start": true,
       "boss": {
         "monsterId": "aomori-nebuta-musha",
         "level": 3,
@@ -1168,6 +1188,13 @@
     }
   ],
   "regionGates": [
+    {
+      "between": [
+        "aomori-capital",
+        "nebuta"
+      ],
+      "openedBy": "aomori-capital"
+    },
     {
       "between": [
         "nebuta",

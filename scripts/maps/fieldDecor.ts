@@ -139,7 +139,7 @@ export function decorateField(
         const j = (y + dy) * w + x + dx;
         if (col[j] === BLOCK || bg[j] === ROAD || decor[j]) return false;
       }
-    return !near(i, 2);
+    return !near(i, 2) && keepsWidth(w, h, (j) => col[j] !== BLOCK && bg[j] !== WATER, i);
   };
   const putBlock = (i: number, tile: number) => {
     decor[i] = tile;
@@ -246,6 +246,9 @@ export function decorateField(
             }
           }
     }
+  }
+  // かざりの レイヤー（町の 通りの 建物も ここに 描く）
+  if (look.decor || look.street) {
     const bgIndex = map.layers.findIndex((l) => l.name === 'background');
     map.layers.splice(bgIndex + 1, 0, {
       id: oldDecorId ?? map.nextlayerid++,
@@ -331,13 +334,44 @@ function widenRidges(
       const [x, y] = [i % w, Math.floor(i / w)];
       const wave = (rand(Math.floor(x / 3), Math.floor(y / 3), 7) + rand(x, y, 8)) / 2;
       if (wave > (ring === 1 ? 0.42 : 0.26)) continue;
-      if (nb(i).some((j) => bg[j] === ROAD) || objectsNear(i) || !keepsRegion(i)) continue;
+      if (nb(i).some((j) => bg[j] === ROAD) || objectsNear(i) || !keepsWidth(w, h, walk, i) || !keepsRegion(i))
+        continue;
       out.push([i, bg[i]!]);
       bg[i] = RIDGE;
       col[i] = BLOCK;
     }
   }
   return out;
+}
+
+/**
+ * i を ふさいでも、まわりの 歩ける マスが 3×3 の 歩ける ます目に 入った まま か（細い 道を 作らない。
+ * 2026-12-02「マップに やけに 細い ところが ある」）。もともと 細い 所は かぞえない
+ */
+export function keepsWidth(w: number, h: number, walk: (i: number) => boolean, i: number): boolean {
+  const covered = (x: number, y: number, without: number) => {
+    for (let sy = y - 2; sy <= y; sy++)
+      for (let sx = x - 2; sx <= x; sx++) {
+        if (sx < 0 || sy < 0 || sx + 2 >= w || sy + 2 >= h) continue;
+        let ok = true;
+        for (let dy = 0; dy < 3 && ok; dy++)
+          for (let dx = 0; dx < 3 && ok; dx++) {
+            const j = (sy + dy) * w + sx + dx;
+            ok = j !== without && walk(j);
+          }
+        if (ok) return true;
+      }
+    return false;
+  };
+  const [x, y] = [i % w, Math.floor(i / w)];
+  for (let dy = -2; dy <= 2; dy++)
+    for (let dx = -2; dx <= 2; dx++) {
+      const [nx, ny] = [x + dx, y + dy];
+      if (nx < 0 || ny < 0 || nx >= w || ny >= h || (dx === 0 && dy === 0)) continue;
+      const j = ny * w + nx;
+      if (walk(j) && covered(nx, ny, -1) && !covered(nx, ny, i)) return false;
+    }
+  return true;
 }
 
 /** regions プロパティ（エリアの id と マスごとの 文字） */

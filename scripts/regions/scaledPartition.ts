@@ -19,6 +19,8 @@ interface Options {
   around: (i: number) => number[];
   anchors: number[][];
   requiredAdjacencies?: [number, number][];
+  /** 前の マップの エリアを べつの エリアに まぜて 読む（県庁所在地の エリア → となりの エリア） */
+  merge?: Record<string, string>;
 }
 
 export function scaledPartition({
@@ -30,6 +32,7 @@ export function scaledPartition({
   around,
   anchors,
   requiredAdjacencies = [],
+  merge = {},
 }: Options): Int32Array | null {
   // エリアの 1 つめの たね（ぬしが 立つ 所）だけを かならず その エリアに する。ほかの たねは 前の マップの 形に まかせる
   // （ぜんぶの たねを むりに つなぐと、ほかの エリアを 横切って 2 つに わって しまう）
@@ -40,10 +43,18 @@ export function scaledPartition({
     height: number;
     properties?: { name: string; value: unknown }[];
   };
-  const raw = map.properties?.find((p) => p.name === 'regions')?.value;
-  if (typeof raw !== 'string') return null;
-  const prev = JSON.parse(raw) as { ids: string[]; rows: string[] };
-  if (prev.ids.join(',') !== ids.join(',')) return null;
+  // 県庁所在地の エリアを 切り出す 前の エリアわけ（regionPlan）が あれば そちらを のばす
+  const parse = (name: string) => {
+    const raw = map.properties?.find((p) => p.name === name)?.value;
+    return typeof raw === 'string' ? (JSON.parse(raw) as { ids: string[]; rows: string[] }) : null;
+  };
+  const same = (grid: { ids: string[] } | null) =>
+    !!grid && [...new Set(grid.ids.map((id) => merge[id] ?? id))].join(',') === ids.join(',');
+  const prev = [parse('regionPlan'), parse('regions')].find(same);
+  if (!prev) return null;
+  const prevIds = prev.ids.map((id) => merge[id] ?? id);
+  if ([...new Set(prevIds)].join(',') !== ids.join(',')) return null;
+  const toIndex = prevIds.map((id) => ids.indexOf(id));
   const h = Math.ceil(cellCount / w);
   const region = new Int32Array(cellCount).fill(-1);
   for (let i = 0; i < cellCount; i++) {
@@ -51,7 +62,7 @@ export function scaledPartition({
     const ox = Math.floor((((i % w) + 0.5) * map.width) / w);
     const oy = Math.floor(((Math.floor(i / w) + 0.5) * map.height) / h);
     const ch = prev.rows[oy]?.[ox];
-    if (ch && ch !== '.') region[i] = ch.charCodeAt(0) - 97;
+    if (ch && ch !== '.') region[i] = toIndex[ch.charCodeAt(0) - 97] ?? -1;
   }
   const grow = () => {
     for (const [r, list] of anchors.entries()) for (const a of list) region[a] = r;

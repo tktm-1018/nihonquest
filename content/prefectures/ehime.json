@@ -240,13 +240,18 @@
   ],
   "regions": [
     {
+      "id": "ehime-capital",
+      "name": "松山市[まつやまし]エリア",
+      "motifs": [],
+      "start": true
+    },
+    {
       "id": "chuyo-matsuyama",
       "name": "中予[ちゅうよ]・松山[まつやま]エリア",
       "motifs": [
         "dogo-onsen",
         "tobeyaki"
       ],
-      "start": true,
       "boss": {
         "monsterId": "ehime-iyokan-musha",
         "level": 44
@@ -282,6 +287,13 @@
     }
   ],
   "regionGates": [
+    {
+      "between": [
+        "ehime-capital",
+        "chuyo-matsuyama"
+      ],
+      "openedBy": "ehime-capital"
+    },
     {
       "between": [
         "chuyo-matsuyama",

@@ -252,6 +252,12 @@
   ],
   "regions": [
     {
+      "id": "aichi-capital",
+      "name": "名古屋市[なごやし]エリア",
+      "motifs": [],
+      "start": true
+    },
+    {
       "id": "owari-nagoya",
       "name": "尾張[おわり]・名古屋[なごや]エリア",
       "motifs": [
@@ -261,7 +267,6 @@
         "setoyaki",
         "tebasaki"
       ],
-      "start": true,
       "boss": {
         "monsterId": "aichi-arimatsu-zome",
         "level": 31
@@ -294,6 +299,13 @@
     }
   ],
   "regionGates": [
+    {
+      "between": [
+        "aichi-capital",
+        "owari-nagoya"
+      ],
+      "openedBy": "aichi-capital"
+    },
     {
       "between": [
         "owari-nagoya",

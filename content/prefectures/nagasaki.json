@@ -248,6 +248,12 @@
   ],
   "regions": [
     {
+      "id": "nagasaki-capital",
+      "name": "長崎市[ながさきし]エリア",
+      "motifs": [],
+      "start": true
+    },
+    {
       "id": "nagasaki-nomo",
       "name": "長崎[ながさき]・野母[のも]エリア",
       "motifs": [
@@ -255,7 +261,6 @@
         "castella",
         "nagasaki-biwa"
       ],
-      "start": true,
       "boss": {
         "monsterId": "nagasaki-castel-knight",
         "level": 46
@@ -291,6 +296,13 @@
     }
   ],
   "regionGates": [
+    {
+      "between": [
+        "nagasaki-capital",
+        "nagasaki-nomo"
+      ],
+      "openedBy": "nagasaki-capital"
+    },
     {
       "between": [
         "nagasaki-nomo",

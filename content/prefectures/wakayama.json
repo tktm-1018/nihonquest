@@ -248,6 +248,12 @@
   ],
   "regions": [
     {
+      "id": "wakayama-capital",
+      "name": "和歌山市[わかやまし]エリア",
+      "motifs": [],
+      "start": true
+    },
+    {
       "id": "wakayama-koya",
       "name": "和歌山[わかやま]・高野[こうや]エリア",
       "motifs": [
@@ -256,7 +262,6 @@
         "koyasan",
         "arida-mikan"
       ],
-      "start": true,
       "boss": {
         "monsterId": "wakayama-morimori-mikan",
         "level": 37
@@ -290,6 +295,13 @@
     }
   ],
   "regionGates": [
+    {
+      "between": [
+        "wakayama-capital",
+        "wakayama-koya"
+      ],
+      "openedBy": "wakayama-capital"
+    },
     {
       "between": [
         "wakayama-koya",

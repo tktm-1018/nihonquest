@@ -256,6 +256,12 @@
   ],
   "regions": [
     {
+      "id": "fukui-capital",
+      "name": "福井市[ふくいし]エリア",
+      "motifs": [],
+      "start": true
+    },
+    {
       "id": "fukui-sakai-okuetsu",
       "name": "福井[ふくい]・坂井[さかい]・奥越[おくえつ]エリア",
       "motifs": [
@@ -265,7 +271,6 @@
         "echizen-gani",
         "oroshisoba"
       ],
-      "start": true,
       "boss": {
         "monsterId": "fukui-fukui-raptor",
         "level": 28
@@ -298,6 +303,13 @@
     }
   ],
   "regionGates": [
+    {
+      "between": [
+        "fukui-capital",
+        "fukui-sakai-okuetsu"
+      ],
+      "openedBy": "fukui-capital"
+    },
     {
       "between": [
         "fukui-sakai-okuetsu",

@@ -275,6 +275,12 @@
   ],
   "regions": [
     {
+      "id": "fukushima-capital",
+      "name": "福島市[ふくしまし]エリア",
+      "motifs": [],
+      "start": true
+    },
+    {
       "id": "nakadori",
       "name": "中通[なかどお]りエリア",
       "motifs": [
@@ -282,7 +288,6 @@
         "shirakawa-daruma",
         "miharu-takizakura"
       ],
-      "start": true,
       "boss": {
         "monsterId": "fukushima-akatsuki-momo",
         "level": 19
@@ -329,6 +334,13 @@
     }
   ],
   "regionGates": [
+    {
+      "between": [
+        "fukushima-capital",
+        "nakadori"
+      ],
+      "openedBy": "fukushima-capital"
+    },
     {
       "between": [
         "nakadori",

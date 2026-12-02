@@ -513,8 +513,22 @@ describe('全国の地域進行マップ', () => {
         const distance = (i: number) =>
           Math.hypot((i % map.width) + 0.5 - targetX, Math.floor(i / map.width) + 0.5 - targetY);
         let nearest = Infinity;
+        let nearestCell = -1;
         for (let i = 0; i < map.width * map.height; i++)
-          if (collision[i] !== 3 && regionAt(map, grid, i)) nearest = Math.min(nearest, distance(i));
+          if (collision[i] !== 3 && regionAt(map, grid, i) && distance(i) < nearest) {
+            nearest = distance(i);
+            nearestCell = i;
+          }
+        // 実際の 場所（いちばん ちかい 歩ける マス）が 県庁所在地の エリア（町）の 中に ある 名所は、
+        // 町の 外の 自分の エリアへ うつして よい
+        const capitalIds = area.regions
+          .filter((region) => region.start && !region.boss)
+          .map((region) => region.id);
+        const targetCell = Math.floor(targetY) * map.width + Math.floor(targetX);
+        const inCapital = [targetCell, nearestCell, ...neighbors(map, targetCell)].some((i) =>
+          capitalIds.includes(regionAt(map, grid, i) ?? ''),
+        );
+        if (inCapital) continue;
         const actual = distance(tileIndex(map, object));
         expect(
           actual,
@@ -563,8 +577,11 @@ describe('全国の地域進行マップ', () => {
 
     if (id !== 'aomori') {
       const bossByRegion = new Map(bosses.map((boss) => [String(prop(boss, 'region')), boss]));
-      for (let defeatedCount = 0; defeatedCount < regionIds.length; defeatedCount++) {
-        const defeated = new Set(regionIds.slice(0, defeatedCount));
+      // ぬしの いない エリア（県庁所在地の 町）の 関所は さいしょから ひらいている
+      const bossless = regionIds.filter((regionId) => !bossByRegion.has(regionId));
+      const bossRegions = regionIds.filter((regionId) => bossByRegion.has(regionId));
+      for (let defeatedCount = 0; defeatedCount < bossRegions.length; defeatedCount++) {
+        const defeated = new Set([...bossless, ...bossRegions.slice(0, defeatedCount)]);
         const blocked = new Set(
           gates
             .filter((gate) => !defeated.has(String(prop(gate, 'openedBy'))))
@@ -578,11 +595,14 @@ describe('全国の地域進行マップ', () => {
           return false;
         });
         expect(reachedRegions, `${id}: 先頭${defeatedCount}地域のboss撃破後に到達できる地域`).toEqual(
-          regionIds.slice(0, defeatedCount + 1),
+          regionIds.filter(
+            (regionId) =>
+              bossless.includes(regionId) || bossRegions.slice(0, defeatedCount + 1).includes(regionId),
+          ),
         );
 
-        for (let index = defeatedCount; index < regionIds.length; index++) {
-          const regionId = regionIds[index]!;
+        for (let index = defeatedCount; index < bossRegions.length; index++) {
+          const regionId = bossRegions[index]!;
           const boss = bossByRegion.get(regionId)!;
           const canEngage = neighbors(map, tileIndex(map, boss)).some((tile) => seen.has(tile));
           expect(canEngage, `${id}: ${regionId} のbossへ挑める段階`).toBe(index === defeatedCount);

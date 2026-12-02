@@ -237,6 +237,12 @@
   ],
   "regions": [
     {
+      "id": "kyoto-capital",
+      "name": "京都市[きょうとし]エリア",
+      "motifs": [],
+      "start": true
+    },
+    {
       "id": "kyoto-uji",
       "name": "京都[きょうと]・宇治[うじ]エリア",
       "motifs": [
@@ -245,7 +251,6 @@
         "byodoin",
         "ujicha"
       ],
-      "start": true,
       "boss": {
         "monsterId": "kyoto-chasenshi",
         "level": 34
@@ -279,6 +284,13 @@
     }
   ],
   "regionGates": [
+    {
+      "between": [
+        "kyoto-capital",
+        "kyoto-uji"
+      ],
+      "openedBy": "kyoto-capital"
+    },
     {
       "between": [
         "kyoto-uji",

@@ -150,3 +150,42 @@ export function heroDetailSheet(look: Look, battle = false): HTMLCanvasElement {
   });
   return canvas;
 }
+
+/**
+ * 主人公の 後ろすがたの バトルシート（高精細。front の 戦闘で 敵の ほうを むく）。
+ * コマの ならびは BATTLE_POSE と 同じ：待機・足ぶみは 歩きの 絵の うしろむき、
+ * こうげき・やられも うしろむき、かちは バトルの 絵の バンザイ（こちらを ふりむく）。
+ */
+export function heroDetailBackSheet(look: Look): HTMLCanvasElement {
+  const walk = heroDetailSheet(look);
+  const battle = heroDetailSheet(look, true);
+  const canvas = document.createElement('canvas');
+  canvas.width = 6 * HERO_DETAIL_W;
+  canvas.height = HERO_DETAIL_H;
+  const ctx = canvas.getContext('2d')!;
+  ctx.imageSmoothingEnabled = false;
+  // 歩きの シートは 3 列 × 4 行（下・左・右・上）。上むきの 行が うしろすがた（列 0・2 が 足ぶみ、1 が 立ち）
+  const back = (column: number) => [column * HERO_DETAIL_W, 3 * HERO_DETAIL_H] as const;
+  const frames: (readonly [HTMLCanvasElement, number, number])[] = [
+    [walk, ...back(1)],
+    [walk, ...back(0)],
+    [walk, ...back(2)],
+    [walk, ...back(0)],
+    [walk, ...back(1)],
+    [battle, 5 * HERO_DETAIL_W, 0],
+  ];
+  frames.forEach(([source, sx, sy], i) =>
+    ctx.drawImage(
+      source,
+      sx,
+      sy,
+      HERO_DETAIL_W,
+      HERO_DETAIL_H,
+      i * HERO_DETAIL_W,
+      0,
+      HERO_DETAIL_W,
+      HERO_DETAIL_H,
+    ),
+  );
+  return canvas;
+}
