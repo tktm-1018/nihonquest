@@ -23,9 +23,10 @@ interface TiledObject {
 }
 
 interface TiledMap {
+  width: number;
   tilewidth: number;
   tileheight: number;
-  layers: { name: string; objects?: TiledObject[] }[];
+  layers: { name: string; data?: number[]; objects?: TiledObject[] }[];
 }
 
 interface WorldData {
@@ -298,7 +299,6 @@ async function pulseDirection(page: Page, key: ArrowKey): Promise<void> {
   await page.evaluate(async (arrow) => {
     const canvas = document.querySelector<HTMLCanvasElement>('canvas[data-player-tile]');
     if (!canvas) throw new Error('フィールドの canvas が見つかりません');
-    const before = canvas.dataset.playerTile;
     const direction = {
       ArrowLeft: 'left',
       ArrowRight: 'right',
@@ -307,25 +307,29 @@ async function pulseDirection(page: Page, key: ArrowKey): Promise<void> {
     }[arrow] as 'down' | 'left' | 'right' | 'up';
     const field = (window as unknown as { __nq: BrowserGame }).__nq.scene.getScene('Overworld') as {
       fieldInput: { setTouchDirection(direction: 'down' | 'left' | 'right' | 'up' | null): void };
+      moving: boolean;
     };
+    // 歩きは マスの さかいで 止まらず つづくので、歩き はじめた ときに はなす（1 マスだけ 進む）
     await new Promise<void>((resolve) => {
-      let timeout = 0;
-      const finish = () => {
-        observer.disconnect();
-        window.clearTimeout(timeout);
+      const started = performance.now();
+      let released = false;
+      const release = () => {
+        if (released) return;
+        released = true;
         field.fieldInput.setTouchDirection(null);
-        resolve();
       };
-      const observer = new MutationObserver(() => {
+      const tick = () => {
         const decision = canvas.dataset.lastMovement;
-        if (canvas.dataset.playerTile !== before || (decision && decision !== 'move')) finish();
-      });
-      observer.observe(canvas, {
-        attributes: true,
-        attributeFilter: ['data-last-movement', 'data-player-tile'],
-      });
-      timeout = window.setTimeout(finish, 1_000);
+        if (field.moving || (decision && decision !== 'move')) release();
+        if (released && !field.moving) return resolve();
+        if (performance.now() - started > 1_000) {
+          release();
+          return resolve();
+        }
+        requestAnimationFrame(tick);
+      };
       field.fieldInput.setTouchDirection(direction);
+      requestAnimationFrame(tick);
     });
   }, key);
 }
@@ -507,7 +511,22 @@ test('開発者モードはボス・名所を起動せず進行を変更しな�
   const chest = objects.find((object) => object.type === 'chest');
   if (!chest) throw new Error('aomori-field に検査用宝箱がありません');
   const chestTile: Tile = [Math.floor(chest.x / map.tilewidth), Math.floor(chest.y / map.tileheight)];
-  const chestApproachTile: Tile = [chestTile[0] - 1, chestTile[1]];
+  // 宝箱の となりの 歩ける マス（マップを 作りなおすと 左が 岩に なる ことが ある）
+  const collision = map.layers.find((layer) => layer.name === 'collision')?.data ?? [];
+  const occupied = new Set(
+    objects.map(
+      (object) => `${Math.floor(object.x / map.tilewidth)},${Math.floor(object.y / map.tileheight)}`,
+    ),
+  );
+  const chestApproachTile = (
+    [
+      [chestTile[0] - 1, chestTile[1]],
+      [chestTile[0], chestTile[1] - 1],
+      [chestTile[0] + 1, chestTile[1]],
+      [chestTile[0], chestTile[1] + 1],
+    ] as Tile[]
+  ).find(([x, y]) => !collision[y * map.width + x] && !occupied.has(`${x},${y}`));
+  if (!chestApproachTile) throw new Error('aomori-field の宝箱のとなりに歩けるマスがありません');
 
   await createFreshSave(page);
   await restartWithProgress(page, iwate, iwate.firstSpawnTile, 'lock-iwate');

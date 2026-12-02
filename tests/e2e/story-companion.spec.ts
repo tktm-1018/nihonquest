@@ -217,7 +217,11 @@ test('岩手の町へ初到着すると限定3体から選び、選んだ相棒�
     return {
       width: sprite.displayWidth,
       height: sprite.displayHeight,
-      sourceWidth: (sprite.texture.getSourceImage() as HTMLImageElement).naturalWidth,
+      // うしろ姿は canvas に 描いた 絵（HTMLImageElement で ない）なので width も みる
+      sourceWidth: (() => {
+        const source = sprite.texture.getSourceImage() as HTMLImageElement | HTMLCanvasElement;
+        return 'naturalWidth' in source ? source.naturalWidth : source.width;
+      })(),
     };
   });
   expect(partner.sourceWidth).toBeGreaterThan(32);
