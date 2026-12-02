@@ -225,14 +225,20 @@ function resolveLayout(areaId = AREA_ID): Layout {
   const objects = map.layers.find((layer) => layer.name === 'objects')?.objects ?? [];
   const background = map.layers.find((layer) => layer.name === 'background')?.data ?? [];
   const collision = map.layers.find((layer) => layer.name === 'collision')?.data ?? [];
-  const start = area.regions.find((region) => region.start);
-  if (!start) throw new Error(`${areaId} に開始地域がありません`);
-  const gateDefinition = area.regionGates.find(
-    (candidate) => candidate.openedBy === start.id && candidate.between.includes(start.id),
-  );
+  // 県庁所在地（start）は ぬしの いない 町で、最初の エリアへの 関所は はじめから 開いて いる。
+  // 進行の 検査は ぬしの いる 最初の エリアから はじめる。
+  const bossRegions = area.regions.filter((region) => region.boss);
+  const start = bossRegions[0];
+  if (!start) throw new Error(`${areaId} に地域ボスのいる地域がありません`);
+  const reachable = new Set([
+    start.id,
+    ...area.regions.filter((region) => !region.boss).map((region) => region.id),
+  ]);
+  const gateDefinition = area.regionGates.find((candidate) => candidate.openedBy === start.id);
   if (!gateDefinition) throw new Error(`${start.id} の撃破で開く関所がありません`);
-  const nextRegion = gateDefinition.between.find((regionId) => regionId !== start.id);
-  if (!nextRegion) throw new Error(`${start.id} の次地域を解決できません`);
+  const fromRegion = gateDefinition.between.find((regionId) => reachable.has(regionId));
+  const nextRegion = gateDefinition.between.find((regionId) => !reachable.has(regionId));
+  if (!fromRegion || !nextRegion) throw new Error(`${start.id} の次地域を解決できません`);
 
   const objectTile = (object: TiledObject): Tile => [
     Math.floor(object.x / map.tilewidth),
@@ -270,12 +276,12 @@ function resolveLayout(areaId = AREA_ID): Layout {
   };
 
   const boss = objects.find((object) => object.type === 'regionBoss' && prop(object, 'region') === start.id);
-  if (!boss) throw new Error(`${start.id} の regionBoss が nagasaki-field にありません`);
+  if (!boss) throw new Error(`${start.id} の regionBoss が ${areaId}-field にありません`);
   const bossTile = objectTile(boss);
   const bossSide = neighborInRegion(bossTile, start.id);
   if (!bossSide) throw new Error(`${boss.name} に同じ地域から隣接できません`);
 
-  const finalRegion = area.regions.at(-1);
+  const finalRegion = bossRegions.at(-1);
   if (!finalRegion) throw new Error(`${areaId} に最終地域がありません`);
   const finalBoss = objects.find(
     (object) => object.type === 'regionBoss' && prop(object, 'region') === finalRegion.id,
@@ -318,7 +324,7 @@ function resolveLayout(areaId = AREA_ID): Layout {
   );
   if (!gateObject) throw new Error(`${gateDefinition.between.join(' ↔ ')} の関所がありません`);
   const gateTile = objectTile(gateObject);
-  const startSide = neighborInRegion(gateTile, start.id);
+  const startSide = neighborInRegion(gateTile, fromRegion);
   const nextSide = neighborInRegion(gateTile, nextRegion);
   if (!startSide || !nextSide) throw new Error(`${gateObject.name} の両側に地域内の歩行マスがありません`);
 
@@ -361,8 +367,8 @@ function resolveLayout(areaId = AREA_ID): Layout {
     midBossApproach: { tile: midBossSide, key: direction(midBossSide, midBossTile) },
     nextRegion,
     nextRegionMonsters: encounter.table.map((entry) => entry.monsterId),
-    regionCount: area.regions.length,
-    regionIds: area.regions.map((region) => region.id),
+    regionCount: bossRegions.length,
+    regionIds: bossRegions.map((region) => region.id),
     startRegion: start.id,
   };
 }
@@ -552,7 +558,6 @@ async function pulseDirection(page: Page, key: ArrowKey): Promise<void> {
   await page.evaluate(async (arrow) => {
     const canvas = document.querySelector<HTMLCanvasElement>('canvas[data-player-tile]');
     if (!canvas) throw new Error('フィールドの canvas が見つかりません');
-    const before = canvas.dataset.playerTile;
     const direction = {
       ArrowLeft: 'left',
       ArrowRight: 'right',
@@ -561,25 +566,29 @@ async function pulseDirection(page: Page, key: ArrowKey): Promise<void> {
     }[arrow] as 'down' | 'left' | 'right' | 'up';
     const field = window.__nq.scene.getScene('Overworld') as Phaser.Scene & {
       fieldInput: { setTouchDirection(direction: 'down' | 'left' | 'right' | 'up' | null): void };
+      moving: boolean;
     };
+    // 歩きは マスの さかいで 止まらず つづくので、歩き おわりでは なく 歩き はじめた ときに はなす（1 マスだけ 進む）
     await new Promise<void>((resolve) => {
-      let timeout = 0;
-      const observer = new MutationObserver(() => {
-        const decision = canvas.dataset.lastMovement;
-        if (canvas.dataset.playerTile !== before || (decision && decision !== 'move')) finish();
-      });
-      const finish = () => {
-        observer.disconnect();
-        window.clearTimeout(timeout);
+      const started = performance.now();
+      let released = false;
+      const release = () => {
+        if (released) return;
+        released = true;
         field.fieldInput.setTouchDirection(null);
-        resolve();
       };
-      observer.observe(canvas, {
-        attributes: true,
-        attributeFilter: ['data-last-movement', 'data-player-tile'],
-      });
-      timeout = window.setTimeout(finish, 1_000);
+      const tick = () => {
+        const decision = canvas.dataset.lastMovement;
+        if (field.moving || (decision && decision !== 'move')) release();
+        if (released && !field.moving) return resolve();
+        if (performance.now() - started > 1_000) {
+          release();
+          return resolve();
+        }
+        requestAnimationFrame(tick);
+      };
       field.fieldInput.setTouchDirection(direction);
+      requestAnimationFrame(tick);
     });
   }, key);
 }
@@ -735,7 +744,7 @@ async function fieldSnapshot(
 async function allRegionalObjectsSnapshot(page: Page): Promise<{
   bossRegions: string[];
   currentRegion: string | null;
-  gates: { open: boolean; texture: string }[];
+  gates: { open: boolean; openedBy: string; texture: string }[];
 }> {
   return page.evaluate(() => {
     const game = (window as unknown as { __nq: BrowserGame }).__nq;
@@ -745,10 +754,16 @@ async function allRegionalObjectsSnapshot(page: Page): Promise<{
       currentRegion: field.currentRegion,
       gates: [...field.regionGates.values()].map((gate) => ({
         open: field.gateOpen(gate),
+        openedBy: gate.openedBy,
         texture: gate.sprite.texture.key,
       })),
     };
   });
+}
+
+/** 地域ボスの 撃破で 開く 関所だけ（県庁所在地の 関所は はじめから 開いて いる） */
+function bossGates<T extends { openedBy: string }>(gates: T[], layout: Layout): T[] {
+  return gates.filter((gate) => layout.regionIds.includes(gate.openedBy));
 }
 
 async function regionalDungeonSnapshot(page: Page): Promise<{ isTinted: boolean; locked: boolean }> {
@@ -1015,14 +1030,18 @@ test('開発者モードの切替直後に地域関所を通過でき、ダン�
   await restartRepresentativeArea(page, area, layout.gate.startSide, false);
 
   expect(await regionalDungeonSnapshot(page)).toEqual({ isTinted: true, locked: true });
-  expect((await allRegionalObjectsSnapshot(page)).gates.every((gate) => !gate.open)).toBe(true);
+  expect(bossGates((await allRegionalObjectsSnapshot(page)).gates, layout).every((gate) => !gate.open)).toBe(
+    true,
+  );
 
   await page.evaluate(() => {
     const game = (window as unknown as { __nq: BrowserGame }).__nq;
     (game.scene.getScene('Overworld') as BrowserField).toggleDev();
   });
   expect(await regionalDungeonSnapshot(page)).toEqual({ isTinted: false, locked: false });
-  expect((await allRegionalObjectsSnapshot(page)).gates.every((gate) => gate.open)).toBe(true);
+  expect(bossGates((await allRegionalObjectsSnapshot(page)).gates, layout).every((gate) => gate.open)).toBe(
+    true,
+  );
   await clickThroughDialogue(page);
   await walkOne(page, layout.gate.enterKey, 'move', layout.gate.tile);
   await walkOne(page, layout.gate.exitKey, 'move', layout.gate.nextSide);
@@ -1032,7 +1051,9 @@ test('開発者モードの切替直後に地域関所を通過でき、ダン�
     (game.scene.getScene('Overworld') as BrowserField).toggleDev();
   });
   expect(await regionalDungeonSnapshot(page)).toEqual({ isTinted: true, locked: true });
-  expect((await allRegionalObjectsSnapshot(page)).gates.every((gate) => !gate.open)).toBe(true);
+  expect(bossGates((await allRegionalObjectsSnapshot(page)).gates, layout).every((gate) => !gate.open)).toBe(
+    true,
+  );
   await clickThroughDialogue(page);
 });
 
@@ -1171,27 +1192,33 @@ test('各地方の代表県で開始地域・地域ボス・関所と旧セー�
     expect(fresh.currentRegion, `${area.areaId}: fresh start region`).toBe(layout.startRegion);
     expect(fresh.bossRegions, `${area.areaId}: fresh bosses`).toHaveLength(layout.regionCount);
     expect(fresh.bossRegions, `${area.areaId}: fresh start boss`).toContain(layout.startRegion);
-    expect(fresh.gates.length, `${area.areaId}: fresh gate count`).toBeGreaterThan(0);
+    expect(bossGates(fresh.gates, layout).length, `${area.areaId}: fresh gate count`).toBeGreaterThan(0);
     expect(
-      fresh.gates.every((gate) => !gate.open),
+      bossGates(fresh.gates, layout).every((gate) => !gate.open),
       `${area.areaId}: fresh gates closed`,
     ).toBe(true);
     expect(
-      fresh.gates.every((gate) => gate.texture === 'fld.gate.closed'),
+      bossGates(fresh.gates, layout).every((gate) => gate.texture === 'fld.gate.closed'),
       `${area.areaId}: fresh gate textures`,
+    ).toBe(true);
+    expect(
+      fresh.gates.filter((gate) => !layout.regionIds.includes(gate.openedBy)).every((gate) => gate.open),
+      `${area.areaId}: 県庁所在地の 関所は はじめから 開く`,
     ).toBe(true);
 
     await restartRepresentativeArea(page, area, layout.bossApproach.tile, true);
     const legacy = await allRegionalObjectsSnapshot(page);
     expect(legacy.currentRegion, `${area.areaId}: legacy start region`).toBe(layout.startRegion);
     expect(legacy.bossRegions, `${area.areaId}: legacy bosses hidden`).toEqual([]);
-    expect(legacy.gates.length, `${area.areaId}: legacy gate count`).toBe(fresh.gates.length);
+    expect(bossGates(legacy.gates, layout).length, `${area.areaId}: legacy gate count`).toBe(
+      bossGates(fresh.gates, layout).length,
+    );
     expect(
-      legacy.gates.every((gate) => gate.open),
+      bossGates(legacy.gates, layout).every((gate) => gate.open),
       `${area.areaId}: legacy gates open`,
     ).toBe(true);
     expect(
-      legacy.gates.every((gate) => gate.texture === 'fld.gate.open'),
+      bossGates(legacy.gates, layout).every((gate) => gate.texture === 'fld.gate.open'),
       `${area.areaId}: legacy gate textures`,
     ).toBe(true);
   }
