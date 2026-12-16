@@ -85,6 +85,30 @@ D.update({
     'akita-boss-namahage-ou.p0': ('boss-namahage-ou.p0', 96, ()),
     'akita-lastboss-satake-yoshinobu': ('lastboss-satake-yoshinobu', 96, ('yellow', 'orange', 'amber')),
 })
+D.update({
+    'yamagata-sakuranboy': ('sakuranboy', 64, ('ochre', 'gold', 'yellow')),
+    'yamagata-double-cherry': ('double-cherry', 64, ('ochre', 'gold', 'yellow', 'amber', 'orange')),
+    'yamagata-shogi-commander': ('shogi-commander', 64, ()),
+    'yamagata-ryuo-koma': ('ryuo-koma', 64, ()),
+    'yamagata-imoni-nabe': ('imoni-nabe', 64, ()),
+    'yamagata-jumbo-imoni': ('jumbo-imoni', 64, ()),
+    'yamagata-yukemurin': ('yukemurin', 64, ()),
+    'yamagata-yunohana-ryu': ('yunohana-ryu', 64, ()),
+    'yamagata-horakko': ('horakko', 64, ()),
+    'yamagata-yamabushin': ('yamabushin', 64, ()),
+    'yamagata-haguro-daitengu': ('haguro-daitengu', 64, ()),
+    'yamagata-sasabunen': ('sasabunen', 64, ()),
+    'yamagata-sendobune': ('sendobune', 64, ()),
+    'yamagata-mogami-no-nushi': ('mogami-no-nushi', 64, ()),
+    'yamagata-tawarappi': ('tawarappi', 64, ()),
+    'yamagata-namikigura': ('namikigura', 64, ()),
+    'yamagata-yonegyun': ('yonegyun', 64, ()),
+    'yamagata-yonezawa-ogyu': ('yonezawa-ogyu', 64, ()),
+    'yamagata-midboss-juhyon': ('midboss-juhyon', 80, ('yellow','amber','orange')),
+    'yamagata-boss-juhyo-no-kami': ('boss-juhyo-no-kami', 96, ('yellow',)),
+    'yamagata-boss-juhyo-no-kami.p0': ('boss-juhyo-no-kami.p0', 96, ('brick','yellow')),
+    'yamagata-lastboss-matsuo-basho': ('lastboss-matsuo-basho', 96, ('amber','yellow','ochre','tan','sand','orange','apricot')),
+})
 # 画面での大きさ（キャンバスの中で キャラが しめる 割合）。小さい子は 小さく、進化すると 大きく。
 # S＝小さい生き物・1段目、M＝ふつう・2段目、L＝大きい・最終形（ボスは キャンバス自体が 大きいので L）
 FILL = {'S': 0.78, 'M': 0.87, 'L': 0.95}
@@ -115,6 +139,7 @@ SIZE = {
     'miyagi-momippi': 'S', 'miyagi-tsumuji-momiji': 'M', 'miyagi-naruko-fujin': 'L',
     'miyagi-matsukojima': 'S', 'miyagi-niojiman': 'L', 'miyagi-kakikko': 'S', 'miyagi-miyagi-gaking': 'L',
     'akita-kiritanpon': 'M', 'akita-kiritanpo-nabe': 'L', 'akita-magewappan': 'S', 'akita-wappa-toride': 'L', 'akita-akitainu': 'S', 'akita-chuken-maru': 'L', 'akita-hanabii': 'S', 'akita-oodama-hanabi': 'L', 'akita-kunikko': 'S', 'akita-ruri-iro-masu': 'M', 'akita-tatsuko-hime': 'L', 'akita-kometsubun': 'S', 'akita-inaho-kakashi': 'M', 'akita-minori-oh': 'L', 'akita-chokaikko': 'S', 'akita-dewa-fuji-maru': 'L', 'akita-inaniwan': 'S', 'akita-hagoromo-udon': 'L',
+    'yamagata-sakuranboy': 'S', 'yamagata-double-cherry': 'L', 'yamagata-shogi-commander': 'S', 'yamagata-ryuo-koma': 'L', 'yamagata-imoni-nabe': 'S', 'yamagata-jumbo-imoni': 'L', 'yamagata-yukemurin': 'S', 'yamagata-yunohana-ryu': 'L', 'yamagata-horakko': 'S', 'yamagata-yamabushin': 'M', 'yamagata-haguro-daitengu': 'L', 'yamagata-sasabunen': 'S', 'yamagata-sendobune': 'M', 'yamagata-mogami-no-nushi': 'L', 'yamagata-tawarappi': 'S', 'yamagata-namikigura': 'L', 'yamagata-yonegyun': 'S', 'yamagata-yonezawa-ogyu': 'L',
 }
 # 変換の 細かい 設定（topixel.convert の 引数）。岩手から：こげ茶の 細い 線（目・輪郭）も ink に のこす dark_lum=42。
 # しぶきや グラデーションが 多い 絵は blur で ならして 色数を へらす
@@ -128,6 +153,14 @@ OPTS = {
     'miyagi-kokeshi-hime': dict(holes=[(110, 230), (115, 200), (290, 200)]),
     # hole_min：かこまれた まっ白の すきまを 大きさで まとめて ぬく（つぶつぶの あいだ など）
     'akita-oodama-hanabi': dict(hole_min=40),
+    'yamagata-sakuranboy': dict(holes=[(195, 140)]),
+    'yamagata-double-cherry': dict(holes=[(205, 160), (190, 380)]),
+    'yamagata-shogi-commander': dict(holes=[(210, 380)]),
+    'yamagata-ryuo-koma': dict(holes=[(195, 390)]),
+    'yamagata-yunohana-ryu': dict(hole_min=40),
+    'yamagata-horakko': dict(dark_lum=60, dark_frac=0.25),
+    'yamagata-yamabushin': dict(dark_lum=60, dark_frac=0.25),
+    'yamagata-haguro-daitengu': dict(dark_lum=60, dark_frac=0.25),
     'akita-tatsuko-hime': dict(skin=True, hole_min=40),
     # うすい クリーム色の キャラは 中くらいの 茶色の 線も ink に（dark_lum=60）
     'akita-inaniwan': dict(dark_lum=60, dark_frac=0.25),
