@@ -28,6 +28,11 @@ export interface MonsterDesign {
   rim?: Readonly<Record<string, string>>;
   /** かげの太さ（ドット）。大きいボスは 2 */
   rimDepth?: number;
+  /**
+   * 細かさ（規格の 1 ドットを 何ドットで 描くか）。高解像度版は 2（通常 64×64）。
+   * 画面での大きさは 規格どおりに なるよう、表示側が 倍率を 1/res に する。
+   */
+  res?: number;
 }
 
 export function designGrid(d: MonsterDesign): Grid {

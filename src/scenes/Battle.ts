@@ -37,6 +37,7 @@ import { playSfx, prepareBattleSfx } from '../ui/sfx';
 import { BATTLE_POSE, battleSheet, HERO_H, HERO_W, heroKey, heroLook } from '../rendering/characters';
 import { itemIconGrid, itemIconUrl } from '../rendering/itemIcons';
 import { designedMonsterArt } from '../rendering/monsters';
+import { hdEnemyScale, hdPartnerScale } from './battle/hdScale';
 import { addImage, addSheet } from '../rendering/sheet';
 import { Motions, type EnemyStyle, type MotifFx, type SwingKind } from './battle/motions';
 import { toCanvas } from '../rendering/grid';
@@ -266,6 +267,13 @@ export class BattleScene extends Phaser.Scene {
     const def = this.enemyDef;
     this.enemySize = this.sizeOf(def, isBoss);
     this.enemyScale = this.scaleOf(this.enemySize, isBoss);
+    [this.enemySize, this.enemyScale] = hdEnemyScale(
+      def.id,
+      this.enemySize,
+      this.enemyScale,
+      isBoss,
+      this.layout.bossMaxHeight,
+    );
     const eKey = this.monsterTexture(def, this.state.enemy.element, this.enemySize, isBoss);
     this.enemySprite = this.add
       .image(this.layout.enemy.x, this.layout.enemy.y, eKey)
@@ -331,7 +339,7 @@ export class BattleScene extends Phaser.Scene {
     const sp = this.add
       .image(x, this.layout.partner.y, this.monsterTexture(def, def.element, MONSTER_SIZE.normal, false))
       .setOrigin(0.5, 1)
-      .setScale(this.layout.partner.scale)
+      .setScale(hdPartnerScale(def.id, this.layout.partner.scale))
       .setDepth(11)
       .setAlpha(m.hp > 0 ? 1 : 0.35);
     this.addShadow(sp, this.layout.partner.y, 22);
