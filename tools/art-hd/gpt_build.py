@@ -108,6 +108,29 @@ D.update({
     'yamagata-boss-juhyo-no-kami': ('boss-juhyo-no-kami', 96, ('yellow',)),
     'yamagata-boss-juhyo-no-kami.p0': ('boss-juhyo-no-kami.p0', 96, ('brick','yellow')),
     'yamagata-lastboss-matsuo-basho': ('lastboss-matsuo-basho', 96, ('amber','yellow','ochre','tan','sand','orange','apricot')),
+    'fukushima-koboshi': ('koboshi', 64, ()),
+    'fukushima-yaoki-koboshi': ('yaoki-koboshi', 64, ()),
+    'fukushima-akabekon': ('akabekon', 64, ()),
+    'fukushima-akabeko-don': ('akabeko-don', 64, ()),
+    'fukushima-momorin': ('momorin', 64, ()),
+    'fukushima-akatsuki-momo': ('akatsuki-momo', 64, ()),
+    'fukushima-chijiremen': ('chijiremen', 64, ()),
+    'fukushima-kura-donburi': ('kura-donburi', 64, ()),
+    'fukushima-nomakko': ('nomakko', 64, ()),
+    'fukushima-hatakaze-uma': ('hatakaze-uma', 64, ()),
+    'fukushima-shinki-musha': ('shinki-musha', 64, ()),
+    'fukushima-kayabukin': ('kayabukin', 64, ()),
+    'fukushima-ookaya-yashiki': ('ookaya-yashiki', 64, ()),
+    'fukushima-swappi': ('swappi', 64, ()),
+    'fukushima-shirayuki-swan': ('shirayuki-swan', 64, ()),
+    'fukushima-tenkyo-swan': ('tenkyo-swan', 64, ()),
+    'fukushima-tomoshibin': ('tomoshibin', 64, ()),
+    'fukushima-hakutou-oh': ('hakutou-oh', 64, ()),
+    'fukushima-midboss-goshiki-slime': ('midboss-goshiki-slime', 80, ('brick','cream','beige','sand','yellow')),
+    'fukushima-midboss-goshiki-slime.p0': ('midboss-goshiki-slime.p0', 80, ('brick','cream','beige','sand','yellow')),
+    'fukushima-boss-tsurugajo-no-nushi': ('boss-tsurugajo-no-nushi', 96, ()),
+    'fukushima-boss-tsurugajo-no-nushi.p0': ('boss-tsurugajo-no-nushi.p0', 96, ()),
+    'fukushima-lastboss-gamo-ujisato': ('lastboss-gamo-ujisato', 96, ('yellow',)),
 })
 # 画面での大きさ（キャンバスの中で キャラが しめる 割合）。小さい子は 小さく、進化すると 大きく。
 # S＝小さい生き物・1段目、M＝ふつう・2段目、L＝大きい・最終形（ボスは キャンバス自体が 大きいので L）
@@ -140,6 +163,7 @@ SIZE = {
     'miyagi-matsukojima': 'S', 'miyagi-niojiman': 'L', 'miyagi-kakikko': 'S', 'miyagi-miyagi-gaking': 'L',
     'akita-kiritanpon': 'M', 'akita-kiritanpo-nabe': 'L', 'akita-magewappan': 'S', 'akita-wappa-toride': 'L', 'akita-akitainu': 'S', 'akita-chuken-maru': 'L', 'akita-hanabii': 'S', 'akita-oodama-hanabi': 'L', 'akita-kunikko': 'S', 'akita-ruri-iro-masu': 'M', 'akita-tatsuko-hime': 'L', 'akita-kometsubun': 'S', 'akita-inaho-kakashi': 'M', 'akita-minori-oh': 'L', 'akita-chokaikko': 'S', 'akita-dewa-fuji-maru': 'L', 'akita-inaniwan': 'S', 'akita-hagoromo-udon': 'L',
     'yamagata-sakuranboy': 'S', 'yamagata-double-cherry': 'L', 'yamagata-shogi-commander': 'S', 'yamagata-ryuo-koma': 'L', 'yamagata-imoni-nabe': 'S', 'yamagata-jumbo-imoni': 'L', 'yamagata-yukemurin': 'S', 'yamagata-yunohana-ryu': 'L', 'yamagata-horakko': 'S', 'yamagata-yamabushin': 'M', 'yamagata-haguro-daitengu': 'L', 'yamagata-sasabunen': 'S', 'yamagata-sendobune': 'M', 'yamagata-mogami-no-nushi': 'L', 'yamagata-tawarappi': 'S', 'yamagata-namikigura': 'L', 'yamagata-yonegyun': 'S', 'yamagata-yonezawa-ogyu': 'L',
+    'fukushima-koboshi': 'S', 'fukushima-yaoki-koboshi': 'L', 'fukushima-akabekon': 'S', 'fukushima-akabeko-don': 'L', 'fukushima-momorin': 'S', 'fukushima-akatsuki-momo': 'L', 'fukushima-chijiremen': 'S', 'fukushima-kura-donburi': 'L', 'fukushima-nomakko': 'S', 'fukushima-hatakaze-uma': 'M', 'fukushima-shinki-musha': 'L', 'fukushima-kayabukin': 'S', 'fukushima-ookaya-yashiki': 'L', 'fukushima-swappi': 'S', 'fukushima-shirayuki-swan': 'M', 'fukushima-tenkyo-swan': 'L', 'fukushima-tomoshibin': 'S', 'fukushima-hakutou-oh': 'L',
 }
 # 変換の 細かい 設定（topixel.convert の 引数）。岩手から：こげ茶の 細い 線（目・輪郭）も ink に のこす dark_lum=42。
 # しぶきや グラデーションが 多い 絵は blur で ならして 色数を へらす
@@ -161,6 +185,11 @@ OPTS = {
     'yamagata-horakko': dict(dark_lum=60, dark_frac=0.25),
     'yamagata-yamabushin': dict(dark_lum=60, dark_frac=0.25),
     'yamagata-haguro-daitengu': dict(dark_lum=60, dark_frac=0.25),
+    'fukushima-koboshi': dict(clear_rects=[(30, 10, 135, 135), (10, 280, 60, 380), (360, 170, 430, 270)]),
+    'fukushima-akatsuki-momo': dict(holes=[(222, 45)]),
+    'fukushima-tomoshibin': dict(hole_min=40),
+    'fukushima-lastboss-gamo-ujisato': dict(skin=True),
+    'fukushima-midboss-goshiki-slime.p0': dict(dark_lum=20),
     'akita-tatsuko-hime': dict(skin=True, hole_min=40),
     # うすい クリーム色の キャラは 中くらいの 茶色の 線も ink に（dark_lum=60）
     'akita-inaniwan': dict(dark_lum=60, dark_frac=0.25),
