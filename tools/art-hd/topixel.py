@@ -6,7 +6,7 @@ sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from px import NQ
 PAL={k:tuple(int(v[i:i+2],16) for i in (1,3,5)) for k,v in NQ.items()}
 
-def remove_bg(im, clear_rects=(), holes=()):
+def remove_bg(im, clear_rects=(), holes=(), hole_min=0):
     im=im.convert('RGBA'); w,h=im.size; p=im.load()
     for x0,y0,x1,y1 in clear_rects:
         for y in range(y0,y1):
@@ -26,6 +26,19 @@ def remove_bg(im, clear_rects=(), holes=()):
         if not bgish(p[x,y]): continue
         p[x,y]=(0,0,0,0)
         q.extend(((x+1,y),(x-1,y),(x,y+1),(x,y-1)))
+    if hole_min:  # かこまれた 背景（まっ白で hole_min 画素 以上の かたまり）も ぬく
+        def pure(c): return min(c[:3])>=246
+        for y0 in range(h):
+            for x0 in range(w):
+                if seen[y0*w+x0] or not pure(p[x0,y0]): continue
+                comp=[]; st=[(x0,y0)]; seen[y0*w+x0]=1
+                while st:
+                    x,y=st.pop(); comp.append((x,y))
+                    for nx,ny in ((x+1,y),(x-1,y),(x,y+1),(x,y-1)):
+                        if 0<=nx<w and 0<=ny<h and not seen[ny*w+nx] and pure(p[nx,ny]):
+                            seen[ny*w+nx]=1; st.append((nx,ny))
+                if len(comp)>=hole_min:
+                    for x,y in comp: p[x,y]=(0,0,0,0)
     return im
 
 def dist(a,b):
@@ -35,11 +48,11 @@ def dist(a,b):
 def nearest(c, keys):
     return min(keys, key=lambda k: dist(c,PAL[k]))
 
-def convert(src, size=64, fill=0.94, inset=16, k_colors=13, max_colors=14, clear_rects=(), holes=(), dark_lum=35, dark_frac=0.3, blur=0, exclude=('skinLight','skinMid','skinDark','hairBlond','hairBrown','hairBlack','denim','night')):
+def convert(src, size=64, fill=0.94, inset=16, k_colors=13, max_colors=14, clear_rects=(), holes=(), hole_min=0, dark_lum=35, dark_frac=0.3, blur=0, exclude=('skinLight','skinMid','skinDark','hairBlond','hairBrown','hairBlack','denim','night')):
     src_im=Image.open(src).convert('RGBA'); W,H=src_im.size
     inset=round(W*0.02)
     src_im=src_im.crop((inset,inset,W-inset,H-inset))
-    im=remove_bg(src_im, [(x0-inset,y0-inset,x1-inset,y1-inset) for x0,y0,x1,y1 in clear_rects], [(x-inset,y-inset) for x,y in holes])
+    im=remove_bg(src_im, [(x0-inset,y0-inset,x1-inset,y1-inset) for x0,y0,x1,y1 in clear_rects], [(x-inset,y-inset) for x,y in holes], hole_min)
     im=im.crop(im.getbbox())
     w,h=im.size; t=round(size*fill); s=t/max(w,h)
     nw,nh=max(1,round(w*s)),max(1,round(h*s))

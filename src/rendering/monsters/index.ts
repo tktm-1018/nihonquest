@@ -6,6 +6,7 @@
 import { toCanvas } from '../grid';
 import { AICHI } from './aichi';
 import { AKITA } from './akita';
+import { AKITA_HD } from './akitaHd';
 import { AOMORI } from './aomori';
 import { AOMORI_HD } from './aomoriHd';
 import { CHIBA } from './chiba';
@@ -142,6 +143,7 @@ export const MONSTER_DESIGNS: Readonly<Record<string, MonsterDesign>> = {
   ...AOMORI_HD,
   ...IWATE_HD,
   ...MIYAGI_HD,
+  ...AKITA_HD,
 };
 
 /** 手描きの絵の 細かさ（規格の 1 ドットあたりの ドット数）。高解像度版は 2、ふつうは 1 */

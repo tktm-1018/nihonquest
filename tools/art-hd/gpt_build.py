@@ -61,6 +61,30 @@ D.update({
     'miyagi-boss-mikazuki-shogun.p0': ('boss-mikazuki-shogun.p0', 96, ('yellow',)),
     'miyagi-lastboss-date-masamune': ('lastboss-date-masamune', 96, ('yellow',)),
 })
+D.update({
+    'akita-kiritanpon': ('kiritanpon', 64, ()),
+    'akita-kiritanpo-nabe': ('kiritanpo-nabe', 64, ()),
+    'akita-magewappan': ('magewappan', 64, ()),
+    'akita-wappa-toride': ('wappa-toride', 64, ()),
+    'akita-akitainu': ('akitainu', 64, ()),
+    'akita-chuken-maru': ('chuken-maru', 64, ()),
+    'akita-hanabii': ('hanabii', 64, ()),
+    'akita-oodama-hanabi': ('oodama-hanabi', 64, ()),
+    'akita-kunikko': ('kunikko', 64, ()),
+    'akita-ruri-iro-masu': ('ruri-iro-masu', 64, ()),
+    'akita-tatsuko-hime': ('tatsuko-hime', 64, ()),
+    'akita-kometsubun': ('kometsubun', 64, ()),
+    'akita-inaho-kakashi': ('inaho-kakashi', 64, ()),
+    'akita-minori-oh': ('minori-oh', 64, ()),
+    'akita-chokaikko': ('chokaikko', 64, ()),
+    'akita-dewa-fuji-maru': ('dewa-fuji-maru', 64, ()),
+    'akita-inaniwan': ('inaniwan', 64, ()),
+    'akita-hagoromo-udon': ('hagoromo-udon', 64, ()),
+    'akita-midboss-kanto-man': ('midboss-kanto-man', 80, ('yellow',)),
+    'akita-boss-namahage-ou': ('boss-namahage-ou', 96, ()),
+    'akita-boss-namahage-ou.p0': ('boss-namahage-ou.p0', 96, ()),
+    'akita-lastboss-satake-yoshinobu': ('lastboss-satake-yoshinobu', 96, ('yellow', 'orange', 'amber')),
+})
 # 画面での大きさ（キャンバスの中で キャラが しめる 割合）。小さい子は 小さく、進化すると 大きく。
 # S＝小さい生き物・1段目、M＝ふつう・2段目、L＝大きい・最終形（ボスは キャンバス自体が 大きいので L）
 FILL = {'S': 0.78, 'M': 0.87, 'L': 0.95}
@@ -90,6 +114,7 @@ SIZE = {
     'miyagi-tanyakki': 'S', 'miyagi-oo-sumibitan': 'L', 'miyagi-samecchi': 'S', 'miyagi-kesen-zame': 'M', 'miyagi-fukahire-ou': 'L',
     'miyagi-momippi': 'S', 'miyagi-tsumuji-momiji': 'M', 'miyagi-naruko-fujin': 'L',
     'miyagi-matsukojima': 'S', 'miyagi-niojiman': 'L', 'miyagi-kakikko': 'S', 'miyagi-miyagi-gaking': 'L',
+    'akita-kiritanpon': 'M', 'akita-kiritanpo-nabe': 'L', 'akita-magewappan': 'S', 'akita-wappa-toride': 'L', 'akita-akitainu': 'S', 'akita-chuken-maru': 'L', 'akita-hanabii': 'S', 'akita-oodama-hanabi': 'L', 'akita-kunikko': 'S', 'akita-ruri-iro-masu': 'M', 'akita-tatsuko-hime': 'L', 'akita-kometsubun': 'S', 'akita-inaho-kakashi': 'M', 'akita-minori-oh': 'L', 'akita-chokaikko': 'S', 'akita-dewa-fuji-maru': 'L', 'akita-inaniwan': 'S', 'akita-hagoromo-udon': 'L',
 }
 # 変換の 細かい 設定（topixel.convert の 引数）。岩手から：こげ茶の 細い 線（目・輪郭）も ink に のこす dark_lum=42。
 # しぶきや グラデーションが 多い 絵は blur で ならして 色数を へらす
@@ -101,6 +126,13 @@ OPTS = {
     'iwate-boss-konjiki-no-tora': dict(holes=[(170, 100), (190, 80)]),
     'iwate-boss-konjiki-no-tora.p0': dict(holes=[(175, 100), (190, 85)]),
     'miyagi-kokeshi-hime': dict(holes=[(110, 230), (115, 200), (290, 200)]),
+    # hole_min：かこまれた まっ白の すきまを 大きさで まとめて ぬく（つぶつぶの あいだ など）
+    'akita-oodama-hanabi': dict(hole_min=40),
+    'akita-tatsuko-hime': dict(skin=True, hole_min=40),
+    # うすい クリーム色の キャラは 中くらいの 茶色の 線も ink に（dark_lum=60）
+    'akita-inaniwan': dict(dark_lum=60, dark_frac=0.25),
+    'akita-lastboss-satake-yoshinobu': dict(skin=True),
+    'akita-hagoromo-udon': dict(hole_min=40, dark_lum=60, dark_frac=0.25),
 }
 def opts(key):
     o = {} if key.startswith('aomori-') else dict(dark_lum=42)
@@ -116,6 +148,10 @@ if __name__ == '__main__':
         if only and pref not in only: continue
         src = os.path.join(SRC_ROOT, pref, 'gpt-src', name + '.png')
         if not os.path.exists(src): print('skip (no src)', key); continue
-        im = convert(src, size, fill=FILL[SIZE.get(key, 'L')], exclude=DEFAULT_EX + ex, **opts(key))
+        o = opts(key)
+        base = DEFAULT_EX
+        if o.pop('skin', False):  # 人の 顔の キャラは はだ色を つかう
+            base = tuple(c for c in DEFAULT_EX if not c.startswith('skin'))
+        im = convert(src, size, fill=FILL[SIZE.get(key, 'L')], exclude=base + ex, **o)
         im.save(os.path.join(HERE, 'gpt', key + '.png'))
         print(key, size, SIZE.get(key, 'L'))
