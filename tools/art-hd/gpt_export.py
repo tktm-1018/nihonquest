@@ -1,0 +1,57 @@
+"""tools/art-hd/gpt/*.png → src/rendering/monsters/aomoriHd.ts（自動生成）。
+  python3 tools/art-hd/gpt_export.py
+"""
+import os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from PIL import Image
+from px import NQ
+from gpt_build import D
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
+INV = {tuple(int(v[i:i + 2], 16) for i in (1, 3, 5)): k for k, v in NQ.items()}
+CH = 'ABCDEFGHIJKLMNPQRSTUVWXYZabcdefghijklmnpqrstuvwxyz'
+
+
+def grid(key):
+    im = Image.open(os.path.join(HERE, 'gpt', key + '.png')).convert('RGBA'); px = im.load(); size = im.width
+    cmap = {}; rows = []
+    for y in range(size):
+        r = ''
+        for x in range(size):
+            p = px[x, y]
+            if p[3] == 0: r += '.'; continue
+            name = INV[p[:3]]
+            if name == 'ink': r += 'o'; continue
+            if name not in cmap: cmap[name] = CH[len(cmap)]
+            r += cmap[name]
+        rows.append(r)
+    return dict(size=size, colors={v: k for k, v in cmap.items()}, rows=rows)
+
+
+def to_ts(designs):
+    L = ['/**',
+         ' * 青森のモンスター 高解像度版（通常 64×64、中ボス 80、県ボス・ラスボス 96）。docs/06 の規格の 2 倍の細かさ（res: 2）。',
+         ' * 画面での大きさは 32×32 版と ほぼ同じに なるよう、表示側で 倍率を 半分に する（Battle の hdScale）。',
+         ' * 絵は ChatGPT で 作った キャラ画像を tools/art-hd/topixel.py で NQ-48 の ドット絵に したもの。',
+         ' * 自動生成：python3 tools/art-hd/gpt_export.py（手で 直さない）。外周の ink は designGrid が 付ける。',
+         ' */', "import { NQ } from '../palette';", "import type { MonsterDesign } from './design';", '']
+    names = {}
+    for key, v in designs.items():
+        var = 'hd_' + key.replace('aomori-', '').replace('.', '_').replace('-', '_')
+        var = ''.join(p if i == 0 else p.capitalize() for i, p in enumerate(var.split('_')))
+        names[key] = var
+        cols = ', '.join(f"{ch}: NQ.{n}" for ch, n in v['colors'].items())
+        L += [f'const {var}: MonsterDesign = {{', f"  size: {v['size']},", '  res: 2,', f'  colors: {{ {cols} }},', '  layers: [', '    {', '      rows: [']
+        L += [f"        '{r}'," for r in v['rows']]
+        L += ['      ],', '    },', '  ],', '};', '']
+    L.append('export const AOMORI_HD: Readonly<Record<string, MonsterDesign>> = {')
+    for k, var in names.items(): L.append(f"  '{k}': {var},")
+    L.append('};')
+    return '\n'.join(L) + '\n'
+
+
+if __name__ == '__main__':
+    designs = {key: grid(key) for key in D}
+    open(os.path.join(ROOT, 'src/rendering/monsters/aomoriHd.ts'), 'w').write(to_ts(designs))
+    print('wrote', len(designs))
