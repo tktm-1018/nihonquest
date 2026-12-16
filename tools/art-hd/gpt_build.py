@@ -1,6 +1,6 @@
 """ChatGPT で 作った 元画像 → tools/art-hd/gpt/<id>.png（輪郭なし。輪郭は ゲーム側の designGrid が 付ける）。
 元画像は プロジェクトファイル aomori/gpt-src/（約 440px の 白背景 PNG）。
-  SRC=/mnt/project-files/aomori/gpt-src python3 tools/art-hd/gpt_build.py
+  python3 tools/art-hd/gpt_build.py [県...]   （元画像は /mnt/project-files/<県>/gpt-src/）
 """
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -8,8 +8,8 @@ os.environ['NOOUTLINE'] = '1'
 from topixel import convert
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SRC = os.environ.get('SRC', '/mnt/project-files/aomori/gpt-src')
-# id: (元画像の 名前, 大きさ, 使わない 色)
+SRC_ROOT = os.environ.get('SRC_ROOT', '/mnt/project-files')
+# id: (元画像の 名前, 大きさ, 使わない 色)。元画像は SRC_ROOT/<県>/gpt-src/<名前>.png
 D = {
     'aomori-ringoron': ('ringoron', 64, ()), 'aomori-ringo-knight': ('ringo-knight', 64, ()),
     'aomori-nebutan': ('nebutan', 64, ()), 'aomori-nebuta-musha': ('nebuta-musha', 64, ()),
@@ -29,6 +29,23 @@ D = {
     'aomori-boss-tsugaru-no-nushi.p0': ('boss-tsugaru-no-nushi.p0', 96, ()),
     'aomori-lastboss-tsugaru-tamenobu': ('lastboss-tsugaru-tamenobu', 96, ('brick',)),
 }
+D.update({
+    'iwate-iwa-kamoshika': ('iwa-kamoshika', 64, ()), 'iwate-hayate-kamoshika': ('hayate-kamoshika', 64, ()),
+    'iwate-shirahamaru': ('shirahamaru', 64, ()), 'iwate-jodoiwa': ('jodoiwa', 64, ()), 'iwate-gokuraku-o': ('gokuraku-o', 64, ()),
+    'iwate-ryusen-uo': ('ryusen-uo', 64, ()), 'iwate-dragon-blue': ('dragon-blue', 64, ()), 'iwate-izumiko': ('izumiko', 64, ()),
+    'iwate-tono-kappa': ('tono-kappa', 64, ()), 'iwate-oo-kappa': ('oo-kappa', 64, ()),
+    'iwate-undaman': ('undaman', 64, ()), 'iwate-geibi-shishi': ('geibi-shishi', 64, ()),
+    'iwate-reimenbo': ('reimenbo', 64, ()), 'iwate-men-daio': ('men-daio', 64, ()),
+    'iwate-wakamekko': ('wakamekko', 64, ()), 'iwate-wakame-ryu': ('wakame-ryu', 64, ()),
+    'iwate-wankosobat': ('wankosobat', 64, ()), 'iwate-okawari-bat': ('okawari-bat', 64, ()),
+    'iwate-yukipocchi': ('yukipocchi', 64, ()), 'iwate-yuki-kairo': ('yuki-kairo', 64, ()), 'iwate-hachimantaitan': ('hachimantaitan', 64, ()),
+    'iwate-kagurabi': ('kagurabi', 64, ()), 'iwate-kodamaru': ('kodamaru', 64, ()),
+    'iwate-midboss-tetsubin-game': ('midboss-tetsubin-game', 80, ('amber', 'orange')),
+    'iwate-midboss-tetsubin-game.p0': ('midboss-tetsubin-game.p0', 80, ('amber', 'orange', 'yellow', 'tan')),
+    'iwate-boss-konjiki-no-tora': ('boss-konjiki-no-tora', 96, ()),
+    'iwate-boss-konjiki-no-tora.p0': ('boss-konjiki-no-tora.p0', 96, ()),
+    'iwate-lastboss-minamoto-yoshitsune': ('lastboss-minamoto-yoshitsune', 96, ()),
+})
 # 画面での大きさ（キャンバスの中で キャラが しめる 割合）。小さい子は 小さく、進化すると 大きく。
 # S＝小さい生き物・1段目、M＝ふつう・2段目、L＝大きい・最終形（ボスは キャンバス自体が 大きいので L）
 FILL = {'S': 0.78, 'M': 0.87, 'L': 0.95}
@@ -45,12 +62,39 @@ SIZE = {
     'aomori-senbein': 'S', 'aomori-nabe-shogun': 'M',
     'aomori-tsugaru-nurin': 'S', 'aomori-nuri-kagayaki': 'M',
     'aomori-umi-nyan': 'S', 'aomori-umineko-taicho': 'M',
+    'iwate-iwa-kamoshika': 'S', 'iwate-hayate-kamoshika': 'L',
+    'iwate-shirahamaru': 'S', 'iwate-jodoiwa': 'M', 'iwate-gokuraku-o': 'L',
+    'iwate-ryusen-uo': 'S', 'iwate-dragon-blue': 'L', 'iwate-izumiko': 'S',
+    'iwate-tono-kappa': 'S', 'iwate-oo-kappa': 'L', 'iwate-undaman': 'S', 'iwate-geibi-shishi': 'L',
+    'iwate-reimenbo': 'S', 'iwate-men-daio': 'M', 'iwate-wakamekko': 'S', 'iwate-wakame-ryu': 'L',
+    'iwate-wankosobat': 'S', 'iwate-okawari-bat': 'M',
+    'iwate-yukipocchi': 'S', 'iwate-yuki-kairo': 'M', 'iwate-hachimantaitan': 'L',
+    'iwate-kagurabi': 'M', 'iwate-kodamaru': 'S',
 }
+# 変換の 細かい 設定（topixel.convert の 引数）。岩手から：こげ茶の 細い 線（目・輪郭）も ink に のこす dark_lum=42。
+# しぶきや グラデーションが 多い 絵は blur で ならして 色数を へらす
+OPTS = {
+    'iwate-dragon-blue': dict(blur=1.2, k_colors=9, dark_frac=0.25),
+    # holes：輪っかの 内がわの 白い 背景を ぬく 点（元画像 437px の 座標）
+    'iwate-midboss-tetsubin-game': dict(holes=[(205, 60)]),
+    'iwate-midboss-tetsubin-game.p0': dict(holes=[(200, 55)]),
+    'iwate-boss-konjiki-no-tora': dict(holes=[(170, 100), (190, 80)]),
+    'iwate-boss-konjiki-no-tora.p0': dict(holes=[(175, 100), (190, 85)]),
+}
+def opts(key):
+    o = {} if key.startswith('aomori-') else dict(dark_lum=42)
+    o.update(OPTS.get(key, {}))
+    return o
 DEFAULT_EX = ('skinLight', 'skinMid', 'skinDark', 'hairBlond', 'hairBrown', 'hairBlack', 'denim', 'night')
 
 if __name__ == '__main__':
     os.makedirs(os.path.join(HERE, 'gpt'), exist_ok=True)
+    only = sys.argv[1:]  # 県名を 指定すると その県だけ 作り直す（例: iwate）
     for key, (name, size, ex) in D.items():
-        im = convert(os.path.join(SRC, name + '.png'), size, fill=FILL[SIZE.get(key, 'L')], exclude=DEFAULT_EX + ex)
+        pref = key.split('-')[0]
+        if only and pref not in only: continue
+        src = os.path.join(SRC_ROOT, pref, 'gpt-src', name + '.png')
+        if not os.path.exists(src): print('skip (no src)', key); continue
+        im = convert(src, size, fill=FILL[SIZE.get(key, 'L')], exclude=DEFAULT_EX + ex, **opts(key))
         im.save(os.path.join(HERE, 'gpt', key + '.png'))
         print(key, size, SIZE.get(key, 'L'))

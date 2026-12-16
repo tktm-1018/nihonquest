@@ -6,7 +6,7 @@ sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from px import NQ
 PAL={k:tuple(int(v[i:i+2],16) for i in (1,3,5)) for k,v in NQ.items()}
 
-def remove_bg(im, clear_rects=()):
+def remove_bg(im, clear_rects=(), holes=()):
     im=im.convert('RGBA'); w,h=im.size; p=im.load()
     for x0,y0,x1,y1 in clear_rects:
         for y in range(y0,y1):
@@ -18,6 +18,7 @@ def remove_bg(im, clear_rects=()):
     seen=bytearray(w*h); q=deque()
     for x in range(w): q.append((x,0)); q.append((x,h-1))
     for y in range(h): q.append((0,y)); q.append((w-1,y))
+    q.extend(holes)  # 輪っかの 内がわ など、まわりを 線で かこまれた 背景（元画像の 座標）
     while q:
         x,y=q.popleft()
         if not(0<=x<w and 0<=y<h) or seen[y*w+x]: continue
@@ -34,11 +35,11 @@ def dist(a,b):
 def nearest(c, keys):
     return min(keys, key=lambda k: dist(c,PAL[k]))
 
-def convert(src, size=64, fill=0.94, inset=16, k_colors=13, max_colors=14, clear_rects=(), exclude=('skinLight','skinMid','skinDark','hairBlond','hairBrown','hairBlack','denim','night')):
+def convert(src, size=64, fill=0.94, inset=16, k_colors=13, max_colors=14, clear_rects=(), holes=(), dark_lum=35, dark_frac=0.3, blur=0, exclude=('skinLight','skinMid','skinDark','hairBlond','hairBrown','hairBlack','denim','night')):
     src_im=Image.open(src).convert('RGBA'); W,H=src_im.size
     inset=round(W*0.02)
     src_im=src_im.crop((inset,inset,W-inset,H-inset))
-    im=remove_bg(src_im, [(x0-inset,y0-inset,x1-inset,y1-inset) for x0,y0,x1,y1 in clear_rects])
+    im=remove_bg(src_im, [(x0-inset,y0-inset,x1-inset,y1-inset) for x0,y0,x1,y1 in clear_rects], [(x-inset,y-inset) for x,y in holes])
     im=im.crop(im.getbbox())
     w,h=im.size; t=round(size*fill); s=t/max(w,h)
     nw,nh=max(1,round(w*s)),max(1,round(h*s))
@@ -46,6 +47,10 @@ def convert(src, size=64, fill=0.94, inset=16, k_colors=13, max_colors=14, clear
     keys=[k for k in PAL if k not in exclude]
     # 元画像を 先に 少ない色へ（ノイズを 減らす）
     rgb=Image.new('RGB',im.size,(255,255,255)); rgb.paste(im,mask=im.split()[3])
+    if blur:  # グラデーションや 細かい しぶきを ならしてから 色を えらぶ（暗い 線の 判定は ぼかす 前の 画像で）
+        from PIL import ImageFilter
+        lines=rgb.point(lambda v: min(255,v//16*16+8)).load()
+        rgb=rgb.filter(ImageFilter.GaussianBlur(blur))
     q=rgb.point(lambda v: min(255,v//16*16+8))
     qp=q.load(); ap=im.load()
     grid=[[None]*nw for _ in range(nh)]
@@ -57,11 +62,11 @@ def convert(src, size=64, fill=0.94, inset=16, k_colors=13, max_colors=14, clear
                 for xx in range(x0,min(x1,w)):
                     tot+=1
                     if ap[xx,yy][3]<128: continue
-                    opaque+=1; c=qp[xx,yy]; lum=0.3*c[0]+0.59*c[1]+0.11*c[2]
-                    if lum<35 or (lum<52 and max(c)-min(c)<60): dark+=1
+                    opaque+=1; c=qp[xx,yy]; d=lines[xx,yy] if blur else c; lum=0.3*d[0]+0.59*d[1]+0.11*d[2]
+                    if lum<dark_lum or (lum<52 and max(d)-min(d)<60): dark+=1
                     else: cnt[c]+=1
             if opaque*2<tot: continue
-            if dark>=tot*0.3 or not cnt: grid[y][x]='ink'; continue
+            if dark>=tot*dark_frac or not cnt: grid[y][x]='ink'; continue
             grid[y][x]=cnt.most_common(1)[0][0]
     # k-means（k-means++ の 初期値）で 色を まとめてから NQ-48 へ。各マスは 最頻色なので 口の ピンクなど 小さな 差し色も のこる
     pts=[(y,x) for y in range(nh) for x in range(nw) if isinstance(grid[y][x],tuple)]
