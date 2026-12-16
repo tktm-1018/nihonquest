@@ -29,7 +29,7 @@ def grid(key):
     return dict(size=size, colors={v: k for k, v in cmap.items()}, rows=rows)
 
 
-PREF_JA = {'aomori': '青森', 'iwate': '岩手'}
+PREF_JA = {'aomori': '青森', 'iwate': '岩手', 'miyagi': '宮城'}
 
 
 def to_ts(pref, designs):

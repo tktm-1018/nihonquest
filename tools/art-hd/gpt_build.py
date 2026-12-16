@@ -46,6 +46,21 @@ D.update({
     'iwate-boss-konjiki-no-tora.p0': ('boss-konjiki-no-tora.p0', 96, ()),
     'iwate-lastboss-minamoto-yoshitsune': ('lastboss-minamoto-yoshitsune', 96, ()),
 })
+D.update({
+    'miyagi-sasakama-uo': ('sasakama-uo', 64, ()), 'miyagi-sasakama-bushi': ('sasakama-bushi', 64, ()),
+    'miyagi-zundamaru': ('zundamaru', 64, ('yellow', 'gold', 'cream')), 'miyagi-zundagon': ('zundagon', 64, ('yellow', 'gold', 'cream', 'orange', 'amber', 'ochre', 'apricot')),
+    'miyagi-kokeshina': ('kokeshina', 64, ()), 'miyagi-kokeshi-hime': ('kokeshi-hime', 64, ()),
+    'miyagi-shiratorin': ('shiratorin', 64, ()), 'miyagi-oohakucho': ('oohakucho', 64, ()),
+    'miyagi-tanyakki': ('tanyakki', 64, ()), 'miyagi-oo-sumibitan': ('oo-sumibitan', 64, ()),
+    'miyagi-samecchi': ('samecchi', 64, ()), 'miyagi-kesen-zame': ('kesen-zame', 64, ()), 'miyagi-fukahire-ou': ('fukahire-ou', 64, ()),
+    'miyagi-momippi': ('momippi', 64, ()), 'miyagi-tsumuji-momiji': ('tsumuji-momiji', 64, ()), 'miyagi-naruko-fujin': ('naruko-fujin', 64, ()),
+    'miyagi-matsukojima': ('matsukojima', 64, ()), 'miyagi-niojiman': ('niojiman', 64, ()),
+    'miyagi-kakikko': ('kakikko', 64, ()), 'miyagi-miyagi-gaking': ('miyagi-gaking', 64, ()),
+    'miyagi-midboss-tanabata-dori': ('midboss-tanabata-dori', 80, ()),
+    'miyagi-boss-mikazuki-shogun': ('boss-mikazuki-shogun', 96, ('yellow',)),
+    'miyagi-boss-mikazuki-shogun.p0': ('boss-mikazuki-shogun.p0', 96, ('yellow',)),
+    'miyagi-lastboss-date-masamune': ('lastboss-date-masamune', 96, ('yellow',)),
+})
 # 画面での大きさ（キャンバスの中で キャラが しめる 割合）。小さい子は 小さく、進化すると 大きく。
 # S＝小さい生き物・1段目、M＝ふつう・2段目、L＝大きい・最終形（ボスは キャンバス自体が 大きいので L）
 FILL = {'S': 0.78, 'M': 0.87, 'L': 0.95}
@@ -70,6 +85,11 @@ SIZE = {
     'iwate-wankosobat': 'S', 'iwate-okawari-bat': 'M',
     'iwate-yukipocchi': 'S', 'iwate-yuki-kairo': 'M', 'iwate-hachimantaitan': 'L',
     'iwate-kagurabi': 'M', 'iwate-kodamaru': 'S',
+    'miyagi-sasakama-uo': 'S', 'miyagi-sasakama-bushi': 'L', 'miyagi-zundamaru': 'S', 'miyagi-zundagon': 'L',
+    'miyagi-kokeshina': 'S', 'miyagi-kokeshi-hime': 'L', 'miyagi-shiratorin': 'S', 'miyagi-oohakucho': 'L',
+    'miyagi-tanyakki': 'S', 'miyagi-oo-sumibitan': 'L', 'miyagi-samecchi': 'S', 'miyagi-kesen-zame': 'M', 'miyagi-fukahire-ou': 'L',
+    'miyagi-momippi': 'S', 'miyagi-tsumuji-momiji': 'M', 'miyagi-naruko-fujin': 'L',
+    'miyagi-matsukojima': 'S', 'miyagi-niojiman': 'L', 'miyagi-kakikko': 'S', 'miyagi-miyagi-gaking': 'L',
 }
 # 変換の 細かい 設定（topixel.convert の 引数）。岩手から：こげ茶の 細い 線（目・輪郭）も ink に のこす dark_lum=42。
 # しぶきや グラデーションが 多い 絵は blur で ならして 色数を へらす
@@ -80,6 +100,7 @@ OPTS = {
     'iwate-midboss-tetsubin-game.p0': dict(holes=[(200, 55)]),
     'iwate-boss-konjiki-no-tora': dict(holes=[(170, 100), (190, 80)]),
     'iwate-boss-konjiki-no-tora.p0': dict(holes=[(175, 100), (190, 85)]),
+    'miyagi-kokeshi-hime': dict(holes=[(110, 230), (115, 200), (290, 200)]),
 }
 def opts(key):
     o = {} if key.startswith('aomori-') else dict(dark_lum=42)

@@ -37,6 +37,7 @@ import { KYUSHU_OKINAWA } from './kyushuOkinawa';
 import { LAST_BOSSES } from './lastbosses';
 import { MIE } from './mie';
 import { MIYAGI } from './miyagi';
+import { MIYAGI_HD } from './miyagiHd';
 import { MIYAZAKI } from './miyazaki';
 import { NAGANO } from './nagano';
 import { NAGASAKI } from './nagasaki';
@@ -140,6 +141,7 @@ export const MONSTER_DESIGNS: Readonly<Record<string, MonsterDesign>> = {
   // 高解像度版（res: 2）。同じ キーの 32×32 版より 優先
   ...AOMORI_HD,
   ...IWATE_HD,
+  ...MIYAGI_HD,
 };
 
 /** 手描きの絵の 細かさ（規格の 1 ドットあたりの ドット数）。高解像度版は 2、ふつうは 1 */
