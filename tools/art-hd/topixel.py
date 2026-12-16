@@ -48,7 +48,7 @@ def dist(a,b):
 def nearest(c, keys):
     return min(keys, key=lambda k: dist(c,PAL[k]))
 
-def convert(src, size=64, fill=0.94, inset=16, k_colors=13, max_colors=14, clear_rects=(), holes=(), hole_min=0, dark_lum=35, dark_frac=0.3, blur=0, exclude=('skinLight','skinMid','skinDark','hairBlond','hairBrown','hairBlack','denim','night')):
+def convert(src, size=64, fill=0.94, inset=16, k_colors=13, max_colors=14, clear_rects=(), holes=(), hole_min=0, dark_lum=35, dark_frac=0.3, blur=0, dark_chroma=60, exclude=('skinLight','skinMid','skinDark','hairBlond','hairBrown','hairBlack','denim','night')):
     src_im=Image.open(src).convert('RGBA'); W,H=src_im.size
     inset=round(W*0.02)
     src_im=src_im.crop((inset,inset,W-inset,H-inset))
@@ -76,7 +76,7 @@ def convert(src, size=64, fill=0.94, inset=16, k_colors=13, max_colors=14, clear
                     tot+=1
                     if ap[xx,yy][3]<128: continue
                     opaque+=1; c=qp[xx,yy]; d=lines[xx,yy] if blur else c; lum=0.3*d[0]+0.59*d[1]+0.11*d[2]
-                    if lum<dark_lum or (lum<52 and max(d)-min(d)<60): dark+=1
+                    if lum<dark_lum or (lum<52 and max(d)-min(d)<dark_chroma): dark+=1
                     else: cnt[c]+=1
             if opaque*2<tot: continue
             if dark>=tot*dark_frac or not cnt: grid[y][x]='ink'; continue

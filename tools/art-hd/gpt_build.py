@@ -131,6 +131,18 @@ D.update({
     'fukushima-boss-tsurugajo-no-nushi': ('boss-tsurugajo-no-nushi', 96, ()),
     'fukushima-boss-tsurugajo-no-nushi.p0': ('boss-tsurugajo-no-nushi.p0', 96, ()),
     'fukushima-lastboss-gamo-ujisato': ('lastboss-gamo-ujisato', 96, ('yellow',)),
+    'ibaraki-nemofin': ('nemofin', 64, ()),
+    'ibaraki-aozora-hime': ('aozora-hime', 64, ()),
+    'ibaraki-renkonta': ('renkonta', 64, ()),
+    'ibaraki-hasu-kabuto': ('hasu-kabuto', 64, ()),
+    'ibaraki-hobikin': ('hobikin', 64, ()),
+    'ibaraki-hobiki-maru': ('hobiki-maru', 64, ()),
+    'ibaraki-natton': ('natton', 64, ()),
+    'ibaraki-warazuto-musha': ('warazuto-musha', 64, ()),
+    'ibaraki-midboss-harutsuge-dori': ('midboss-harutsuge-dori', 80, ('yellow','orange','amber')),
+    'ibaraki-boss-tsukuba-gama-o': ('boss-tsukuba-gama-o', 96, ('yellow','vermilion')),
+    'ibaraki-boss-tsukuba-gama-o.p0': ('boss-tsukuba-gama-o.p0', 96, ('yellow',)),
+    'ibaraki-lastboss-tokugawa-nariaki': ('lastboss-tokugawa-nariaki', 96, ('yellow',)),
 })
 # 画面での大きさ（キャンバスの中で キャラが しめる 割合）。小さい子は 小さく、進化すると 大きく。
 # S＝小さい生き物・1段目、M＝ふつう・2段目、L＝大きい・最終形（ボスは キャンバス自体が 大きいので L）
@@ -164,6 +176,7 @@ SIZE = {
     'akita-kiritanpon': 'M', 'akita-kiritanpo-nabe': 'L', 'akita-magewappan': 'S', 'akita-wappa-toride': 'L', 'akita-akitainu': 'S', 'akita-chuken-maru': 'L', 'akita-hanabii': 'S', 'akita-oodama-hanabi': 'L', 'akita-kunikko': 'S', 'akita-ruri-iro-masu': 'M', 'akita-tatsuko-hime': 'L', 'akita-kometsubun': 'S', 'akita-inaho-kakashi': 'M', 'akita-minori-oh': 'L', 'akita-chokaikko': 'S', 'akita-dewa-fuji-maru': 'L', 'akita-inaniwan': 'S', 'akita-hagoromo-udon': 'L',
     'yamagata-sakuranboy': 'S', 'yamagata-double-cherry': 'L', 'yamagata-shogi-commander': 'S', 'yamagata-ryuo-koma': 'L', 'yamagata-imoni-nabe': 'S', 'yamagata-jumbo-imoni': 'L', 'yamagata-yukemurin': 'S', 'yamagata-yunohana-ryu': 'L', 'yamagata-horakko': 'S', 'yamagata-yamabushin': 'M', 'yamagata-haguro-daitengu': 'L', 'yamagata-sasabunen': 'S', 'yamagata-sendobune': 'M', 'yamagata-mogami-no-nushi': 'L', 'yamagata-tawarappi': 'S', 'yamagata-namikigura': 'L', 'yamagata-yonegyun': 'S', 'yamagata-yonezawa-ogyu': 'L',
     'fukushima-koboshi': 'S', 'fukushima-yaoki-koboshi': 'L', 'fukushima-akabekon': 'S', 'fukushima-akabeko-don': 'L', 'fukushima-momorin': 'S', 'fukushima-akatsuki-momo': 'L', 'fukushima-chijiremen': 'S', 'fukushima-kura-donburi': 'L', 'fukushima-nomakko': 'S', 'fukushima-hatakaze-uma': 'M', 'fukushima-shinki-musha': 'L', 'fukushima-kayabukin': 'S', 'fukushima-ookaya-yashiki': 'L', 'fukushima-swappi': 'S', 'fukushima-shirayuki-swan': 'M', 'fukushima-tenkyo-swan': 'L', 'fukushima-tomoshibin': 'S', 'fukushima-hakutou-oh': 'L',
+    'ibaraki-nemofin': 'S', 'ibaraki-aozora-hime': 'L', 'ibaraki-renkonta': 'S', 'ibaraki-hasu-kabuto': 'L', 'ibaraki-hobikin': 'S', 'ibaraki-hobiki-maru': 'L', 'ibaraki-natton': 'S', 'ibaraki-warazuto-musha': 'L',
 }
 # 変換の 細かい 設定（topixel.convert の 引数）。岩手から：こげ茶の 細い 線（目・輪郭）も ink に のこす dark_lum=42。
 # しぶきや グラデーションが 多い 絵は blur で ならして 色数を へらす
@@ -188,6 +201,11 @@ OPTS = {
     'fukushima-koboshi': dict(clear_rects=[(30, 10, 135, 135), (10, 280, 60, 380), (360, 170, 430, 270)]),
     'fukushima-akatsuki-momo': dict(holes=[(222, 45)]),
     'fukushima-tomoshibin': dict(hole_min=40),
+    'ibaraki-renkonta': dict(dark_lum=60, dark_frac=0.25),
+    'ibaraki-hasu-kabuto': dict(dark_lum=60, dark_frac=0.25),
+    'ibaraki-nemofin': dict(dark_lum=60, dark_frac=0.25),
+    'ibaraki-aozora-hime': dict(skin=True),
+    'ibaraki-lastboss-tokugawa-nariaki': dict(skin=True, dark_lum=20, dark_chroma=25, dark_frac=0.18),
     'fukushima-lastboss-gamo-ujisato': dict(skin=True),
     'fukushima-midboss-goshiki-slime.p0': dict(dark_lum=20),
     'akita-tatsuko-hime': dict(skin=True, hole_min=40),
