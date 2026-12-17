@@ -278,6 +278,13 @@ def opts(key):
         o.update(thin_frac=0.22, feat_max=0.006)
     o.update(OPTS.get(key, {}))
     return o
+# ドット絵として 描き直して もらった 元画像 用の 変換オプション（キャラごと）
+PIX_OPTS = {}
+# ChatGPT の ドット絵は 赤が あざやかなので brick（くすんだ赤）に しない。キャラごとに 使わない 色を 足す。
+PIX_EX_ALL = ('brick',)
+PIX_EX = {
+    'aomori-oirase-kokejin': ('yellow', 'gold', 'ochre', 'cream', 'orange', 'amber'),  # 黄緑の こけが 黄色に ならない ように
+}
 DEFAULT_EX = ('skinLight', 'skinMid', 'skinDark', 'hairBlond', 'hairBrown', 'hairBlack', 'denim', 'night')
 
 if __name__ == '__main__':
@@ -286,6 +293,20 @@ if __name__ == '__main__':
     for key, (name, size, ex) in D.items():
         pref = key.split('-')[0]
         if only and pref not in only: continue
+        # ChatGPT に ドット絵として 描き直して もらった 画像（<県>/gpt-pixel/<id から県を 除いた 名前>.gen.png）が あれば
+        # そちらを 元画像に する。線が 太く 色も 少ないので、ふつうの 変換で 読みやすい ドット絵に なる（顔の 手なおしは 不要）。
+        # （.gen.png が 無ければ ChatGPT が 縮小して くれた 版 <名前>.png でも よい）
+        pix = os.path.join(SRC_ROOT, pref, 'gpt-pixel', key[len(pref) + 1:] + '.gen.png')
+        if not os.path.exists(pix): pix = pix.replace('.gen.png', '.png')
+        if os.path.exists(pix):
+            o = dict(PIX_OPTS.get(key, {}))
+            base = DEFAULT_EX
+            if o.pop('skin', False):
+                base = tuple(c for c in DEFAULT_EX if not c.startswith('skin'))
+            im = convert(pix, size, fill=FILL[SIZE.get(key, 'L')], exclude=base + ex + PIX_EX_ALL + PIX_EX.get(key, ()), **o)
+            im.save(os.path.join(HERE, 'gpt', key + '.png'))
+            print(key, size, SIZE.get(key, 'L'), 'pixel')
+            continue
         src = os.path.join(SRC_ROOT, pref, 'gpt-src', name + '.png')
         if not os.path.exists(src): print('skip (no src)', key); continue
         o = opts(key)
