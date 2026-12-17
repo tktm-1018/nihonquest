@@ -153,6 +153,16 @@ D.update({
     'tochigi-boss-kegon-ryuo': ('boss-kegon-ryuo', 96, ('yellow','teal','aqua','mint')),
     'tochigi-boss-kegon-ryuo.p0': ('boss-kegon-ryuo.p0', 96, ('yellow','teal','aqua','mint','indigo','violet','vermilion')),
     'tochigi-lastboss-nasu-no-yoichi': ('lastboss-nasu-no-yoichi', 96, ('yellow',)),
+    'gunma-purukon': ('purukon', 64, ()),
+    'gunma-dosshirikon': ('dosshirikon', 64, ('beige','sand','cream')),
+    'gunma-mayumaru': ('mayumaru', 64, ()),
+    'gunma-kinuhane-hime': ('kinuhane-hime', 64, ()),
+    'gunma-kyabezukin': ('kyabezukin', 64, ('yellow','gold','ochre','cream')),
+    'gunma-kyabe-yoroi': ('kyabe-yoroi', 64, ('yellow','gold','ochre','cream','orange','amber','apricot','tan','sand','brown')),
+    'gunma-midboss-yumomi-daisho': ('midboss-yumomi-daisho', 80, ('yellow',)),
+    'gunma-boss-gankake-daruma': ('boss-gankake-daruma', 96, ('yellow',)),
+    'gunma-boss-gankake-daruma.p0': ('boss-gankake-daruma.p0', 96, ('yellow','brick','berry','vermilion')),
+    'gunma-lastboss-nitta-yoshisada': ('lastboss-nitta-yoshisada', 96, ('yellow','brick','berry')),
 })
 # 画面での大きさ（キャンバスの中で キャラが しめる 割合）。小さい子は 小さく、進化すると 大きく。
 # S＝小さい生き物・1段目、M＝ふつう・2段目、L＝大きい・最終形（ボスは キャンバス自体が 大きいので L）
@@ -188,6 +198,7 @@ SIZE = {
     'fukushima-koboshi': 'S', 'fukushima-yaoki-koboshi': 'L', 'fukushima-akabekon': 'S', 'fukushima-akabeko-don': 'L', 'fukushima-momorin': 'S', 'fukushima-akatsuki-momo': 'L', 'fukushima-chijiremen': 'S', 'fukushima-kura-donburi': 'L', 'fukushima-nomakko': 'S', 'fukushima-hatakaze-uma': 'M', 'fukushima-shinki-musha': 'L', 'fukushima-kayabukin': 'S', 'fukushima-ookaya-yashiki': 'L', 'fukushima-swappi': 'S', 'fukushima-shirayuki-swan': 'M', 'fukushima-tenkyo-swan': 'L', 'fukushima-tomoshibin': 'S', 'fukushima-hakutou-oh': 'L',
     'ibaraki-nemofin': 'S', 'ibaraki-aozora-hime': 'L', 'ibaraki-renkonta': 'S', 'ibaraki-hasu-kabuto': 'L', 'ibaraki-hobikin': 'S', 'ibaraki-hobiki-maru': 'L', 'ibaraki-natton': 'S', 'ibaraki-warazuto-musha': 'L',
     'tochigi-bellmoo': 'S', 'tochigi-go-bellmoo': 'L', 'tochigi-gyozan': 'S', 'tochigi-gyozamurai': 'L', 'tochigi-ichigoro': 'S', 'tochigi-ichigo-ouji': 'L',
+    'gunma-purukon': 'S', 'gunma-dosshirikon': 'L', 'gunma-mayumaru': 'S', 'gunma-kinuhane-hime': 'L', 'gunma-kyabezukin': 'S', 'gunma-kyabe-yoroi': 'L',
 }
 # 変換の 細かい 設定（topixel.convert の 引数）。岩手から：こげ茶の 細い 線（目・輪郭）も ink に のこす dark_lum=42。
 # しぶきや グラデーションが 多い 絵は blur で ならして 色数を へらす
@@ -219,6 +230,9 @@ OPTS = {
     'tochigi-midboss-oyaishi-don': dict(hole_min=40),
     'tochigi-ichigo-ouji': dict(skin=True),
     'tochigi-gyozan': dict(dark_lum=60, dark_frac=0.25),
+    'gunma-mayumaru': dict(hole_min=40),
+    'gunma-lastboss-nitta-yoshisada': dict(skin=True),
+    'gunma-kinuhane-hime': dict(skin=True, hole_min=40, dark_lum=60, dark_frac=0.25),
     'tochigi-lastboss-nasu-no-yoichi': dict(skin=True, hole_min=40),
     'tochigi-boss-kegon-ryuo.p0': dict(dark_lum=20, dark_chroma=25),
     'ibaraki-lastboss-tokugawa-nariaki': dict(skin=True, dark_lum=20, dark_chroma=25, dark_frac=0.18),

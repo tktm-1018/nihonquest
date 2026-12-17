@@ -67,6 +67,7 @@ import { YAMAGATA_HD } from './yamagataHd';
 import { FUKUSHIMA_HD } from './fukushimaHd';
 import { IBARAKI_HD } from './ibarakiHd';
 import { TOCHIGI_HD } from './tochigiHd';
+import { GUNMA_HD } from './gunmaHd';
 import { YAMAGUCHI } from './yamaguchi';
 import { YAMANASHI } from './yamanashi';
 
@@ -152,6 +153,7 @@ export const MONSTER_DESIGNS: Readonly<Record<string, MonsterDesign>> = {
   ...FUKUSHIMA_HD,
   ...IBARAKI_HD,
   ...TOCHIGI_HD,
+  ...GUNMA_HD,
 };
 
 /** 手描きの絵の 細かさ（規格の 1 ドットあたりの ドット数）。高解像度版は 2、ふつうは 1 */
