@@ -5,7 +5,8 @@
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 os.environ['NOOUTLINE'] = '1'
-from topixel import convert
+from topixel import convert, PAL
+import fixes
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC_ROOT = os.environ.get('SRC_ROOT', '/mnt/project-files')
@@ -173,6 +174,16 @@ D.update({
     'saitama-boss-yomatsuri-daio': ('boss-yomatsuri-daio', 96, ('yellow',)),
     'saitama-boss-yomatsuri-daio.p0': ('boss-yomatsuri-daio.p0', 96, ('yellow',)),
     'saitama-lastboss-shibusawa-eiichi': ('lastboss-shibusawa-eiichi', 96, ('yellow','brick','berry')),
+    'chiba-horipii': ('horipii', 64, ()),
+    'chiba-peanight': ('peanight', 64, ()),
+    'chiba-sharirin': ('sharirin', 64, ()),
+    'chiba-kousui-hime': ('kousui-hime', 64, ()),
+    'chiba-kujukurin': ('kujukurin', 64, ()),
+    'chiba-naminori-gai': ('naminori-gai', 64, ()),
+    'chiba-midboss-inubouken': ('midboss-inubouken', 80, ('yellow',)),
+    'chiba-boss-shoyu-ryu': ('boss-shoyu-ryu', 96, ('yellow',)),
+    'chiba-boss-shoyu-ryu.p0': ('boss-shoyu-ryu.p0', 96, ('yellow',)),
+    'chiba-lastboss-ino-tadataka': ('lastboss-ino-tadataka', 96, ('yellow',)),
 })
 # 画面での大きさ（キャンバスの中で キャラが しめる 割合）。小さい子は 小さく、進化すると 大きく。
 # S＝小さい生き物・1段目、M＝ふつう・2段目、L＝大きい・最終形（ボスは キャンバス自体が 大きいので L）
@@ -210,6 +221,7 @@ SIZE = {
     'tochigi-bellmoo': 'S', 'tochigi-go-bellmoo': 'L', 'tochigi-gyozan': 'S', 'tochigi-gyozamurai': 'L', 'tochigi-ichigoro': 'S', 'tochigi-ichigo-ouji': 'L',
     'gunma-purukon': 'S', 'gunma-dosshirikon': 'L', 'gunma-mayumaru': 'S', 'gunma-kinuhane-hime': 'L', 'gunma-kyabezukin': 'S', 'gunma-kyabe-yoroi': 'L',
     'saitama-parissen': 'S', 'saitama-dai-barissen': 'L', 'saitama-haniwaltz': 'S', 'saitama-haniwa-musha': 'L', 'saitama-negi-boya': 'S', 'saitama-negi-lancer': 'L',
+    'chiba-horipii': 'S', 'chiba-peanight': 'L', 'chiba-sharirin': 'S', 'chiba-kousui-hime': 'L', 'chiba-kujukurin': 'S', 'chiba-naminori-gai': 'L',
 }
 # 変換の 細かい 設定（topixel.convert の 引数）。岩手から：こげ茶の 細い 線（目・輪郭）も ink に のこす dark_lum=42。
 # しぶきや グラデーションが 多い 絵は blur で ならして 色数を へらす
@@ -230,21 +242,21 @@ OPTS = {
     'yamagata-yunohana-ryu': dict(hole_min=40),
     'yamagata-horakko': dict(dark_lum=60, dark_frac=0.25),
     'yamagata-yamabushin': dict(dark_lum=60, dark_frac=0.25),
-    'yamagata-haguro-daitengu': dict(dark_lum=60, dark_frac=0.25),
+    'yamagata-haguro-daitengu': dict(dark_lum=60, dark_frac=0.25, blur=1.5, thin_frac=0.35),
     'fukushima-koboshi': dict(clear_rects=[(30, 10, 135, 135), (10, 280, 60, 380), (360, 170, 430, 270)]),
     'fukushima-akatsuki-momo': dict(holes=[(222, 45)]),
     'fukushima-tomoshibin': dict(hole_min=40),
     'ibaraki-renkonta': dict(dark_lum=60, dark_frac=0.25),
     'ibaraki-hasu-kabuto': dict(dark_lum=60, dark_frac=0.25),
     'ibaraki-nemofin': dict(dark_lum=60, dark_frac=0.25),
-    'ibaraki-aozora-hime': dict(skin=True),
+    'ibaraki-aozora-hime': dict(skin=True, thin_frac=0.35),
     'tochigi-midboss-oyaishi-don': dict(hole_min=40),
     'tochigi-ichigo-ouji': dict(skin=True),
     'tochigi-gyozan': dict(dark_lum=60, dark_frac=0.25),
     'gunma-mayumaru': dict(hole_min=40),
     'gunma-lastboss-nitta-yoshisada': dict(skin=True),
     'saitama-lastboss-shibusawa-eiichi': dict(skin=True, dark_lum=20, dark_chroma=25, dark_frac=0.18),
-    'gunma-kinuhane-hime': dict(skin=True, hole_min=40, dark_lum=60, dark_frac=0.25),
+    'gunma-kinuhane-hime': dict(skin=True, hole_min=40, dark_lum=60, dark_frac=0.25, blur=1.5, thin_frac=0.35),
     'tochigi-lastboss-nasu-no-yoichi': dict(skin=True, hole_min=40),
     'tochigi-boss-kegon-ryuo.p0': dict(dark_lum=20, dark_chroma=25),
     'ibaraki-lastboss-tokugawa-nariaki': dict(skin=True, dark_lum=20, dark_chroma=25, dark_frac=0.18),
@@ -254,7 +266,7 @@ OPTS = {
     # うすい クリーム色の キャラは 中くらいの 茶色の 線も ink に（dark_lum=60）
     'akita-inaniwan': dict(dark_lum=60, dark_frac=0.25),
     'akita-lastboss-satake-yoshinobu': dict(skin=True),
-    'akita-hagoromo-udon': dict(hole_min=40, dark_lum=60, dark_frac=0.25),
+    'akita-hagoromo-udon': dict(hole_min=40, dark_lum=50, dark_frac=0.3, blur=1.5, thin_frac=0.35),
 }
 def opts(key):
     o = {} if key.startswith('aomori-') else dict(dark_lum=42)
@@ -275,5 +287,6 @@ if __name__ == '__main__':
         if o.pop('skin', False):  # 人の 顔の キャラは はだ色を つかう
             base = tuple(c for c in DEFAULT_EX if not c.startswith('skin'))
         im = convert(src, size, fill=FILL[SIZE.get(key, 'L')], exclude=base + ex, **o)
+        im = fixes.apply(key, im, PAL)
         im.save(os.path.join(HERE, 'gpt', key + '.png'))
         print(key, size, SIZE.get(key, 'L'))

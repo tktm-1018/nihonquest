@@ -48,7 +48,7 @@ def dist(a,b):
 def nearest(c, keys):
     return min(keys, key=lambda k: dist(c,PAL[k]))
 
-def convert(src, size=64, fill=0.94, inset=16, k_colors=13, max_colors=14, clear_rects=(), holes=(), hole_min=0, dark_lum=35, dark_frac=0.3, blur=0, dark_chroma=60, exclude=('skinLight','skinMid','skinDark','hairBlond','hairBrown','hairBlack','denim','night')):
+def convert(src, size=64, fill=0.94, inset=16, k_colors=13, max_colors=14, clear_rects=(), holes=(), hole_min=0, dark_lum=35, dark_frac=0.3, blur=0, dark_chroma=60, thin_lum=int(os.environ.get('THIN_LUM',110)), thin_frac=float(os.environ.get('THIN_FRAC',0.22)), feat_lum=int(os.environ.get('FEAT_LUM',90)), feat_max=float(os.environ.get('FEAT_MAX',0.006)), exclude=('skinLight','skinMid','skinDark','hairBlond','hairBrown','hairBlack','denim','night')):
     src_im=Image.open(src).convert('RGBA'); W,H=src_im.size
     inset=round(W*0.02)
     src_im=src_im.crop((inset,inset,W-inset,H-inset))
@@ -64,23 +64,49 @@ def convert(src, size=64, fill=0.94, inset=16, k_colors=13, max_colors=14, clear
         from PIL import ImageFilter
         lines=rgb.point(lambda v: min(255,v//16*16+8)).load()
         rgb=rgb.filter(ImageFilter.GaussianBlur(blur))
+    # 細い 暗い 線（輪郭・目・まゆ）を 見つける：暗い 画素の うち、5×5 の オープニングで 消えるもの＝細い もの
+    from PIL import ImageFilter
+    src_rgb=Image.new('RGB',im.size,(255,255,255)); src_rgb.paste(im,mask=im.split()[3])
+    lumim=src_rgb.convert('L')
+    dk=lumim.point(lambda v: 255 if v<thin_lum else 0)
+    opened=dk.filter(ImageFilter.MinFilter(5)).filter(ImageFilter.MaxFilter(5))
+    tp=dk.load(); op_=opened.load()
     q=rgb.point(lambda v: min(255,v//16*16+8))
     qp=q.load(); ap=im.load()
     grid=[[None]*nw for _ in range(nh)]
     for y in range(nh):
         for x in range(nw):
             x0,x1=int(x/s),max(int(x/s)+1,int((x+1)/s)); y0,y1=int(y/s),max(int(y/s)+1,int((y+1)/s))
-            cnt=Counter(); dark=0; tot=0; opaque=0
+            cnt=Counter(); dark=0; tot=0; opaque=0; thin=0
             for yy in range(y0,min(y1,h)):
                 for xx in range(x0,min(x1,w)):
                     tot+=1
                     if ap[xx,yy][3]<128: continue
                     opaque+=1; c=qp[xx,yy]; d=lines[xx,yy] if blur else c; lum=0.3*d[0]+0.59*d[1]+0.11*d[2]
+                    if tp[xx,yy] and not op_[xx,yy]: thin+=1
                     if lum<dark_lum or (lum<52 and max(d)-min(d)<dark_chroma): dark+=1
                     else: cnt[c]+=1
             if opaque*2<tot: continue
-            if dark>=tot*dark_frac or not cnt: grid[y][x]='ink'; continue
+            if dark>=tot*dark_frac or not cnt or (thin_frac and thin>=tot*thin_frac): grid[y][x]='ink'; continue
             grid[y][x]=cnt.most_common(1)[0][0]
+    # 目・口・まゆ など、小さな 暗い かたまり（輪郭線と つながっていない もの）は 1 マスでも ink で のこす
+    if feat_max:
+        fl=lumim.load(); seen=bytearray(w*h); amax=feat_max*w*h; cell=1/s
+        for y0 in range(h):
+            for x0 in range(w):
+                if seen[y0*w+x0] or ap[x0,y0][3]<128 or fl[x0,y0]>=feat_lum: continue
+                comp=[]; st=[(x0,y0)]; seen[y0*w+x0]=1
+                while st:
+                    x,y=st.pop(); comp.append((x,y))
+                    if len(comp)>amax+1: pass
+                    for nx,ny in ((x+1,y),(x-1,y),(x,y+1),(x,y-1)):
+                        if 0<=nx<w and 0<=ny<h and not seen[ny*w+nx] and ap[nx,ny][3]>=128 and fl[nx,ny]<feat_lum:
+                            seen[ny*w+nx]=1; st.append((nx,ny))
+                if not(4<=len(comp)<=amax): continue
+                per=Counter((min(nw-1,int(x*s)),min(nh-1,int(y*s))) for x,y in comp)
+                best=per.most_common(1)[0][0]
+                for (cx,cy),n in per.items():
+                    if ((cx,cy)==best or n>=0.12*cell*cell) and grid[cy][cx]: grid[cy][cx]='ink'
     # k-means（k-means++ の 初期値）で 色を まとめてから NQ-48 へ。各マスは 最頻色なので 口の ピンクなど 小さな 差し色も のこる
     pts=[(y,x) for y in range(nh) for x in range(nw) if isinstance(grid[y][x],tuple)]
     allc=[grid[y][x] for y,x in pts]; cents=[max(set(allc),key=allc.count)]
