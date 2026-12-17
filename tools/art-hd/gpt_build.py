@@ -163,6 +163,16 @@ D.update({
     'gunma-boss-gankake-daruma': ('boss-gankake-daruma', 96, ('yellow',)),
     'gunma-boss-gankake-daruma.p0': ('boss-gankake-daruma.p0', 96, ('yellow','brick','berry','vermilion')),
     'gunma-lastboss-nitta-yoshisada': ('lastboss-nitta-yoshisada', 96, ('yellow','brick','berry')),
+    'saitama-parissen': ('parissen', 64, ()),
+    'saitama-dai-barissen': ('dai-barissen', 64, ()),
+    'saitama-haniwaltz': ('haniwaltz', 64, ('vermilion','red')),
+    'saitama-haniwa-musha': ('haniwa-musha', 64, ('vermilion','red')),
+    'saitama-negi-boya': ('negi-boya', 64, ()),
+    'saitama-negi-lancer': ('negi-lancer', 64, ()),
+    'saitama-midboss-gon-yagura': ('midboss-gon-yagura', 80, ('yellow','ochre','amber','orange')),
+    'saitama-boss-yomatsuri-daio': ('boss-yomatsuri-daio', 96, ('yellow',)),
+    'saitama-boss-yomatsuri-daio.p0': ('boss-yomatsuri-daio.p0', 96, ('yellow',)),
+    'saitama-lastboss-shibusawa-eiichi': ('lastboss-shibusawa-eiichi', 96, ('yellow','brick','berry')),
 })
 # 画面での大きさ（キャンバスの中で キャラが しめる 割合）。小さい子は 小さく、進化すると 大きく。
 # S＝小さい生き物・1段目、M＝ふつう・2段目、L＝大きい・最終形（ボスは キャンバス自体が 大きいので L）
@@ -199,6 +209,7 @@ SIZE = {
     'ibaraki-nemofin': 'S', 'ibaraki-aozora-hime': 'L', 'ibaraki-renkonta': 'S', 'ibaraki-hasu-kabuto': 'L', 'ibaraki-hobikin': 'S', 'ibaraki-hobiki-maru': 'L', 'ibaraki-natton': 'S', 'ibaraki-warazuto-musha': 'L',
     'tochigi-bellmoo': 'S', 'tochigi-go-bellmoo': 'L', 'tochigi-gyozan': 'S', 'tochigi-gyozamurai': 'L', 'tochigi-ichigoro': 'S', 'tochigi-ichigo-ouji': 'L',
     'gunma-purukon': 'S', 'gunma-dosshirikon': 'L', 'gunma-mayumaru': 'S', 'gunma-kinuhane-hime': 'L', 'gunma-kyabezukin': 'S', 'gunma-kyabe-yoroi': 'L',
+    'saitama-parissen': 'S', 'saitama-dai-barissen': 'L', 'saitama-haniwaltz': 'S', 'saitama-haniwa-musha': 'L', 'saitama-negi-boya': 'S', 'saitama-negi-lancer': 'L',
 }
 # 変換の 細かい 設定（topixel.convert の 引数）。岩手から：こげ茶の 細い 線（目・輪郭）も ink に のこす dark_lum=42。
 # しぶきや グラデーションが 多い 絵は blur で ならして 色数を へらす
@@ -232,6 +243,7 @@ OPTS = {
     'tochigi-gyozan': dict(dark_lum=60, dark_frac=0.25),
     'gunma-mayumaru': dict(hole_min=40),
     'gunma-lastboss-nitta-yoshisada': dict(skin=True),
+    'saitama-lastboss-shibusawa-eiichi': dict(skin=True, dark_lum=20, dark_chroma=25, dark_frac=0.18),
     'gunma-kinuhane-hime': dict(skin=True, hole_min=40, dark_lum=60, dark_frac=0.25),
     'tochigi-lastboss-nasu-no-yoichi': dict(skin=True, hole_min=40),
     'tochigi-boss-kegon-ryuo.p0': dict(dark_lum=20, dark_chroma=25),
