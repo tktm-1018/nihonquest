@@ -48,7 +48,7 @@ def dist(a,b):
 def nearest(c, keys):
     return min(keys, key=lambda k: dist(c,PAL[k]))
 
-def convert(src, size=64, fill=0.94, inset=16, k_colors=13, max_colors=14, clear_rects=(), holes=(), hole_min=0, dark_lum=35, dark_frac=0.3, blur=0, dark_chroma=60, thin_lum=int(os.environ.get('THIN_LUM',110)), thin_frac=float(os.environ.get('THIN_FRAC',0.22)), feat_lum=int(os.environ.get('FEAT_LUM',90)), feat_max=float(os.environ.get('FEAT_MAX',0.006)), exclude=('skinLight','skinMid','skinDark','hairBlond','hairBrown','hairBlack','denim','night')):
+def convert(src, size=64, fill=0.94, inset=16, k_colors=13, max_colors=14, clear_rects=(), holes=(), hole_min=0, dark_lum=35, dark_frac=0.3, blur=0, dark_chroma=60, thin_lum=int(os.environ.get('THIN_LUM',110)), thin_frac=float(os.environ.get('THIN_FRAC',0)), feat_lum=int(os.environ.get('FEAT_LUM',90)), feat_max=float(os.environ.get('FEAT_MAX',0)), exclude=('skinLight','skinMid','skinDark','hairBlond','hairBrown','hairBlack','denim','night')):
     src_im=Image.open(src).convert('RGBA'); W,H=src_im.size
     inset=round(W*0.02)
     src_im=src_im.crop((inset,inset,W-inset,H-inset))

@@ -268,8 +268,14 @@ OPTS = {
     'akita-lastboss-satake-yoshinobu': dict(skin=True),
     'akita-hagoromo-udon': dict(hole_min=40, dark_lum=50, dark_frac=0.3, blur=1.5, thin_frac=0.35),
 }
+# 細い線・小さな目を 残す 新しい 変換を つかう キャラ（ほかは 模様が うるさく なるので 従来の 変換）。
+# fixes.py で 顔を 手なおし した キャラも 自動で こちら。
+NEW_CONV = {'miyagi-oohakucho', 'miyagi-kakikko', 'miyagi-sasakama-uo', 'akita-wappa-toride', 'akita-magewappan',
+            'saitama-lastboss-shibusawa-eiichi'}
 def opts(key):
     o = {} if key.startswith('aomori-') else dict(dark_lum=42)
+    if key in NEW_CONV or key in fixes.FIXES:
+        o.update(thin_frac=0.22, feat_max=0.006)
     o.update(OPTS.get(key, {}))
     return o
 DEFAULT_EX = ('skinLight', 'skinMid', 'skinDark', 'hairBlond', 'hairBrown', 'hairBlack', 'denim', 'night')
