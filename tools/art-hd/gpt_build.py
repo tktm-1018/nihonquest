@@ -143,6 +143,16 @@ D.update({
     'ibaraki-boss-tsukuba-gama-o': ('boss-tsukuba-gama-o', 96, ('yellow','vermilion')),
     'ibaraki-boss-tsukuba-gama-o.p0': ('boss-tsukuba-gama-o.p0', 96, ('yellow',)),
     'ibaraki-lastboss-tokugawa-nariaki': ('lastboss-tokugawa-nariaki', 96, ('yellow',)),
+    'tochigi-bellmoo': ('bellmoo', 64, ()),
+    'tochigi-go-bellmoo': ('go-bellmoo', 64, ()),
+    'tochigi-gyozan': ('gyozan', 64, ()),
+    'tochigi-gyozamurai': ('gyozamurai', 64, ()),
+    'tochigi-ichigoro': ('ichigoro', 64, ('ochre','amber','tan')),
+    'tochigi-ichigo-ouji': ('ichigo-ouji', 64, ()),
+    'tochigi-midboss-oyaishi-don': ('midboss-oyaishi-don', 80, ('yellow','amber','orange')),
+    'tochigi-boss-kegon-ryuo': ('boss-kegon-ryuo', 96, ('yellow','teal','aqua','mint')),
+    'tochigi-boss-kegon-ryuo.p0': ('boss-kegon-ryuo.p0', 96, ('yellow','teal','aqua','mint','indigo','violet','vermilion')),
+    'tochigi-lastboss-nasu-no-yoichi': ('lastboss-nasu-no-yoichi', 96, ('yellow',)),
 })
 # 画面での大きさ（キャンバスの中で キャラが しめる 割合）。小さい子は 小さく、進化すると 大きく。
 # S＝小さい生き物・1段目、M＝ふつう・2段目、L＝大きい・最終形（ボスは キャンバス自体が 大きいので L）
@@ -177,6 +187,7 @@ SIZE = {
     'yamagata-sakuranboy': 'S', 'yamagata-double-cherry': 'L', 'yamagata-shogi-commander': 'S', 'yamagata-ryuo-koma': 'L', 'yamagata-imoni-nabe': 'S', 'yamagata-jumbo-imoni': 'L', 'yamagata-yukemurin': 'S', 'yamagata-yunohana-ryu': 'L', 'yamagata-horakko': 'S', 'yamagata-yamabushin': 'M', 'yamagata-haguro-daitengu': 'L', 'yamagata-sasabunen': 'S', 'yamagata-sendobune': 'M', 'yamagata-mogami-no-nushi': 'L', 'yamagata-tawarappi': 'S', 'yamagata-namikigura': 'L', 'yamagata-yonegyun': 'S', 'yamagata-yonezawa-ogyu': 'L',
     'fukushima-koboshi': 'S', 'fukushima-yaoki-koboshi': 'L', 'fukushima-akabekon': 'S', 'fukushima-akabeko-don': 'L', 'fukushima-momorin': 'S', 'fukushima-akatsuki-momo': 'L', 'fukushima-chijiremen': 'S', 'fukushima-kura-donburi': 'L', 'fukushima-nomakko': 'S', 'fukushima-hatakaze-uma': 'M', 'fukushima-shinki-musha': 'L', 'fukushima-kayabukin': 'S', 'fukushima-ookaya-yashiki': 'L', 'fukushima-swappi': 'S', 'fukushima-shirayuki-swan': 'M', 'fukushima-tenkyo-swan': 'L', 'fukushima-tomoshibin': 'S', 'fukushima-hakutou-oh': 'L',
     'ibaraki-nemofin': 'S', 'ibaraki-aozora-hime': 'L', 'ibaraki-renkonta': 'S', 'ibaraki-hasu-kabuto': 'L', 'ibaraki-hobikin': 'S', 'ibaraki-hobiki-maru': 'L', 'ibaraki-natton': 'S', 'ibaraki-warazuto-musha': 'L',
+    'tochigi-bellmoo': 'S', 'tochigi-go-bellmoo': 'L', 'tochigi-gyozan': 'S', 'tochigi-gyozamurai': 'L', 'tochigi-ichigoro': 'S', 'tochigi-ichigo-ouji': 'L',
 }
 # 変換の 細かい 設定（topixel.convert の 引数）。岩手から：こげ茶の 細い 線（目・輪郭）も ink に のこす dark_lum=42。
 # しぶきや グラデーションが 多い 絵は blur で ならして 色数を へらす
@@ -205,6 +216,11 @@ OPTS = {
     'ibaraki-hasu-kabuto': dict(dark_lum=60, dark_frac=0.25),
     'ibaraki-nemofin': dict(dark_lum=60, dark_frac=0.25),
     'ibaraki-aozora-hime': dict(skin=True),
+    'tochigi-midboss-oyaishi-don': dict(hole_min=40),
+    'tochigi-ichigo-ouji': dict(skin=True),
+    'tochigi-gyozan': dict(dark_lum=60, dark_frac=0.25),
+    'tochigi-lastboss-nasu-no-yoichi': dict(skin=True, hole_min=40),
+    'tochigi-boss-kegon-ryuo.p0': dict(dark_lum=20, dark_chroma=25),
     'ibaraki-lastboss-tokugawa-nariaki': dict(skin=True, dark_lum=20, dark_chroma=25, dark_frac=0.18),
     'fukushima-lastboss-gamo-ujisato': dict(skin=True),
     'fukushima-midboss-goshiki-slime.p0': dict(dark_lum=20),
