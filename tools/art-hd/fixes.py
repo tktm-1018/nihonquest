@@ -241,10 +241,15 @@ def _pts(tok):
         return [int(v)]
     return [(x, y) for y in rng(ys) for x in rng(xs)]
 
-def apply(key, im, PAL):
+def apply(key, im, PAL, k=1.0):
+    """k: 手なおしを 書いた ときより 絵が k 倍に 大きく なって いれば、位置を 下中央を 中心に k 倍に ずらす
+    （目や 口の 形は そのままの 大きさで 描く。rect は 位置と 大きさを k 倍）。"""
     src = FIXES.get(key)
     if not src: return im
     p = im.load(); W, H = im.size
+    cx, by = W / 2, H - 1
+    def sx(x): return round(cx + (x - cx) * k)
+    def sy(y): return round(by - (by - y) * k)
     def put(x, y, c):
         if not (0 <= x < W and 0 <= y < H): return
         p[x, y] = (0, 0, 0, 0) if c == '.' else PAL[c] + (255,)
@@ -253,18 +258,18 @@ def apply(key, im, PAL):
         ln = lines[i]; t = ln.split()
         if not t: i += 1; continue
         if t[0] == 'map':
-            x0, y0 = map(int, t[1].split(',')); i += 1; row = 0
+            x0, y0 = map(int, t[1].split(',')); x0, y0 = sx(x0), sy(y0); i += 1; row = 0
             while lines[i].strip() != 'end':
                 for dx, ch in enumerate(lines[i]):
                     if ch == ' ': continue
                     put(x0 + dx, y0 + row, '.' if ch == '.' else KEY[ch])
                 row += 1; i += 1
         elif t[0] == 'rect':
-            c = t[1]; x0, y0, x1, y1 = map(int, t[2].split(','))
+            c = t[1]; x0, y0, x1, y1 = map(int, t[2].split(',')); x0, y0, x1, y1 = sx(x0), sy(y0), sx(x1), sy(y1)
             for y in range(y0, y1 + 1):
                 for x in range(x0, x1 + 1): put(x, y, c)
         else:
             for tok in t[1:]:
-                for x, y in _pts(tok): put(x, y, t[0])
+                for x, y in _pts(tok): put(sx(x), sy(y), t[0])
         i += 1
     return im

@@ -37,7 +37,7 @@ def to_ts(pref, designs):
          f' * {PREF_JA.get(pref, pref)}のモンスター 高解像度版（通常 64×64、中ボス 80、県ボス・ラスボス 96）。docs/06 の規格の 2 倍の細かさ（res: 2）。',
          ' * 画面での大きさは 32×32 版と ほぼ同じに なるよう、表示側で 倍率を 半分に する（Battle の hdScale）。',
          ' * 絵は ChatGPT で 作った キャラ画像を tools/art-hd/topixel.py で NQ-48 の ドット絵に したもの。',
-         ' * 自動生成：python3 tools/art-hd/gpt_export.py（手で 直さない）。外周の ink は designGrid が 付ける。',
+         ' * 自動生成：python3 tools/art-hd/gpt_export.py（手で 直さない）。外周の ink は designGrid が 付ける（64×64 は outline: false：外周は 絵の 中で うすい 色に して ある）。',
          ' */', "import { NQ } from '../palette';", "import type { MonsterDesign } from './design';", '']
     names = {}
     for key, v in designs.items():
@@ -45,7 +45,7 @@ def to_ts(pref, designs):
         var = ''.join(p if i == 0 else p.capitalize() for i, p in enumerate(var.split('_')))
         names[key] = var
         cols = ', '.join(f"{ch}: NQ.{n}" for ch, n in v['colors'].items())
-        L += [f'const {var}: MonsterDesign = {{', f"  size: {v['size']},", '  res: 2,', f'  colors: {{ {cols} }},', '  layers: [', '    {', '      rows: [']
+        L += [f'const {var}: MonsterDesign = {{', f"  size: {v['size']},", '  res: 2,'] + (['  outline: false,'] if v['size'] == 64 else []) + [f'  colors: {{ {cols} }},', '  layers: [', '    {', '      rows: [']
         L += [f"        '{r}'," for r in v['rows']]
         L += ['      ],', '    },', '  ],', '};', '']
     L.append(f'export const {pref.upper()}_HD: Readonly<Record<string, MonsterDesign>> = {{')

@@ -7,6 +7,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 os.environ['NOOUTLINE'] = '1'
 from topixel import convert, PAL
 import fixes
+import soft_outline
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC_ROOT = os.environ.get('SRC_ROOT', '/mnt/project-files')
@@ -188,6 +189,10 @@ D.update({
 # 画面での大きさ（キャンバスの中で キャラが しめる 割合）。小さい子は 小さく、進化すると 大きく。
 # S＝小さい生き物・1段目、M＝ふつう・2段目、L＝大きい・最終形（ボスは キャンバス自体が 大きいので L）
 FILL = {'S': 0.78, 'M': 0.87, 'L': 0.95}
+# 2026-12-19：ふつうの キャラ（64×64）は 小さくて 見づらいので 大きく する（S/M/L の 差は 少し 残す）。ボスは FILL の まま。
+FILL_NORMAL = {'S': 0.88, 'M': 0.93, 'L': 0.97}
+def fill_of(key, size):
+    return (FILL_NORMAL if size == 64 else FILL)[SIZE.get(key, 'L')]
 SIZE = {
     'aomori-ringoron': 'S', 'aomori-ringo-knight': 'M',
     'aomori-nebutan': 'S', 'aomori-nebuta-musha': 'M', 'aomori-nebuta-taisho': 'L',
@@ -303,7 +308,8 @@ if __name__ == '__main__':
             base = DEFAULT_EX
             if o.pop('skin', False):
                 base = tuple(c for c in DEFAULT_EX if not c.startswith('skin'))
-            im = convert(pix, size, fill=FILL[SIZE.get(key, 'L')], exclude=base + ex + PIX_EX_ALL + PIX_EX.get(key, ()), **o)
+            im = convert(pix, size, fill=fill_of(key, size), exclude=base + ex + PIX_EX_ALL + PIX_EX.get(key, ()), **o)
+            if size == 64: im = soft_outline.apply(im)
             im.save(os.path.join(HERE, 'gpt', key + '.png'))
             print(key, size, SIZE.get(key, 'L'), 'pixel')
             continue
@@ -313,7 +319,8 @@ if __name__ == '__main__':
         base = DEFAULT_EX
         if o.pop('skin', False):  # 人の 顔の キャラは はだ色を つかう
             base = tuple(c for c in DEFAULT_EX if not c.startswith('skin'))
-        im = convert(src, size, fill=FILL[SIZE.get(key, 'L')], exclude=base + ex, **o)
-        im = fixes.apply(key, im, PAL)
+        im = convert(src, size, fill=fill_of(key, size), exclude=base + ex, **o)
+        im = fixes.apply(key, im, PAL, fill_of(key, size) / FILL[SIZE.get(key, 'L')])
+        if size == 64: im = soft_outline.apply(im)
         im.save(os.path.join(HERE, 'gpt', key + '.png'))
         print(key, size, SIZE.get(key, 'L'))
