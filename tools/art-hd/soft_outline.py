@@ -81,4 +81,10 @@ def apply(im):
         out[m, :3] = rest[j]
         flat = out[out[..., 3] > 0][:, :3]
         cols, cnt = np.unique(flat, axis=0, return_counts=True)
+    # 足もとを キャンバスの 下端に そろえる（撃破の 演出は 下端を 足もととして つぶす）。
+    # 下端の 行は designGrid が ink に する（外周規格）ので、足の 裏だけは 黒い 線に なる。
+    rows = np.nonzero((out[..., 3] > 0).any(1))[0]
+    if len(rows) and rows[-1] < H - 1:
+        d = H - 1 - rows[-1]
+        out = np.concatenate([np.zeros((d, W, 4), out.dtype), out[:H - d]], 0)
     return Image.fromarray(out)
