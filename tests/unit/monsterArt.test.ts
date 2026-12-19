@@ -55,7 +55,7 @@ describe('手描きモンスター（docs/06 の規格）', () => {
   it('大きさが種類の規格どおり', () => {
     const violations: string[] = [];
     for (const [key, d] of entries) {
-      const expected = expectedSize(key);
+      const expected = expectedSize(key) * (d.res ?? 1);
       if (d.size !== expected) violations.push(`${key}: size ${d.size} != ${expected}`);
       for (const layer of d.layers) {
         const w = layer.mirror ? d.size / 2 : d.size;

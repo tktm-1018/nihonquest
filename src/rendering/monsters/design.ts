@@ -28,6 +28,16 @@ export interface MonsterDesign {
   rim?: Readonly<Record<string, string>>;
   /** かげの太さ（ドット）。大きいボスは 2 */
   rimDepth?: number;
+  /**
+   * 細かさ（規格の 1 ドットを 何ドットで 描くか）。高解像度版は 2（通常 64×64）。
+   * 画面での大きさは 規格どおりに なるよう、表示側が 倍率を 1/res に する。
+   */
+  res?: number;
+  /**
+   * false なら ink の 外周を 付けない。高解像度の ふつうの キャラは 外周を 絵の 中で
+   * 「となりの 色を 暗く した 色」に して あるので（tools/art-hd/soft_outline.py）、黒い 外周を 重ねない。
+   */
+  outline?: boolean;
 }
 
 export function designGrid(d: MonsterDesign): Grid {
@@ -47,7 +57,7 @@ export function designGrid(d: MonsterDesign): Grid {
     );
   }
   if (d.rim) shadeRim(g, d.rim, d.rimDepth ?? 1);
-  outline(g, NQ.ink);
+  if (d.outline !== false) outline(g, NQ.ink);
   // キャンバス端まで届く意匠も、切断された色面に見えないよう最外周を輪郭色で閉じる。
   // 個々のデザインに火花・光・波などを足しても docs/06 の外周規格を常に保てる。
   for (let i = 0; i < S; i++) {
