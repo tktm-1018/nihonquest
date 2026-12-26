@@ -285,7 +285,9 @@ def opts(key):
     o.update(OPTS.get(key, {}))
     return o
 # ドット絵として 描き直して もらった 元画像 用の 変換オプション（キャラごと）
-PIX_OPTS = {}
+PIX_OPTS = {
+    'miyagi-matsukojima': dict(max_colors=12),  # ふちの色が 増えて 15色を こえる ため
+}
 # ChatGPT の ドット絵は 赤が あざやかなので brick（くすんだ赤）に しない。キャラごとに 使わない 色を 足す。
 PIX_EX_ALL = ('brick',)
 PIX_EX = {
