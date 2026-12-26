@@ -292,6 +292,8 @@ PIX_EX = {
     'aomori-oirase-kokejin': ('yellow', 'gold', 'ochre', 'cream', 'orange', 'amber'),  # 黄緑の こけが 黄色に ならない ように
     'iwate-wakamekko': ('gold', 'ochre', 'orange', 'amber', 'tan', 'sand'),  # 黄緑の わかめが 黄土色に ならない ように
     'iwate-wakame-ryu': ('gold', 'ochre', 'orange', 'amber', 'tan', 'sand'),
+    'miyagi-zundamaru': ('ochre', 'orange', 'amber', 'tan', 'sand', 'apricot'),  # ずんだの 黄緑が オレンジに ならない ように
+    'miyagi-zundagon': ('tan', 'sand', 'bark'),
 }
 DEFAULT_EX = ('skinLight', 'skinMid', 'skinDark', 'hairBlond', 'hairBrown', 'hairBlack', 'denim', 'night')
 
