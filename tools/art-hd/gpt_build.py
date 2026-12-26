@@ -7,6 +7,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 os.environ['NOOUTLINE'] = '1'
 from topixel import convert, PAL
 import fixes
+import eyes
 import soft_outline
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -310,6 +311,7 @@ if __name__ == '__main__':
                 base = tuple(c for c in DEFAULT_EX if not c.startswith('skin'))
             im = convert(pix, size, fill=fill_of(key, size), exclude=base + ex + PIX_EX_ALL + PIX_EX.get(key, ()), **o)
             if size == 64: im = soft_outline.apply(im)
+            im = eyes.apply(key, im, PAL)
             im.save(os.path.join(HERE, 'gpt', key + '.png'))
             print(key, size, SIZE.get(key, 'L'), 'pixel')
             continue
@@ -322,5 +324,6 @@ if __name__ == '__main__':
         im = convert(src, size, fill=fill_of(key, size), exclude=base + ex, **o)
         im = fixes.apply(key, im, PAL, fill_of(key, size) / FILL[SIZE.get(key, 'L')])
         if size == 64: im = soft_outline.apply(im)
+        im = eyes.apply(key, im, PAL)
         im.save(os.path.join(HERE, 'gpt', key + '.png'))
         print(key, size, SIZE.get(key, 'L'))
