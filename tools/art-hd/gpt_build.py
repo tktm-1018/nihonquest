@@ -290,6 +290,8 @@ PIX_OPTS = {}
 PIX_EX_ALL = ('brick',)
 PIX_EX = {
     'aomori-oirase-kokejin': ('yellow', 'gold', 'ochre', 'cream', 'orange', 'amber'),  # 黄緑の こけが 黄色に ならない ように
+    'iwate-wakamekko': ('gold', 'ochre', 'orange', 'amber', 'tan', 'sand'),  # 黄緑の わかめが 黄土色に ならない ように
+    'iwate-wakame-ryu': ('gold', 'ochre', 'orange', 'amber', 'tan', 'sand'),
 }
 DEFAULT_EX = ('skinLight', 'skinMid', 'skinDark', 'hairBlond', 'hairBrown', 'hairBlack', 'denim', 'night')
 
