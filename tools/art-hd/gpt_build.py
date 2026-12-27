@@ -293,7 +293,8 @@ PIX_OPTS = {
     'yamagata-double-cherry': dict(hole_min=40),
     'yamagata-ryuo-koma': dict(hole_min=40),
     'yamagata-yonezawa-ogyu': dict(dark_chroma=25),
-    'fukushima-akatsuki-momo': dict(max_colors=12),  # 紺の マントが 黒に ならない ように
+    'fukushima-akatsuki-momo': dict(max_colors=12),
+    'ibaraki-aozora-hime': dict(skin=True),  # 人の 顔の 肌色を のこす  # 紺の マントが 黒に ならない ように
 }
 # ChatGPT の ドット絵は 赤が あざやかなので brick（くすんだ赤）に しない。キャラごとに 使わない 色を 足す。
 PIX_EX_ALL = ('brick',)

@@ -58,6 +58,15 @@ WIWI
 end
 """,
     # ミヤギガキング：真珠色の 目が 白っぽく とけて 見えなかった → 白目と 黒目を はっきり
+    'ibaraki-aozora-hime': """
+map 36,17
+ III
+IWbbI
+IbbbI
+IbbbI
+ III
+end
+""",
     'fukushima-hakutou-oh': """
 map 25,20
 kkWWWWWWWWWkk
