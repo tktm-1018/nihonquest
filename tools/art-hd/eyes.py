@@ -93,6 +93,22 @@ WWWWWW
 WWWWWW
 end
 """,
+    'tochigi-go-bellmoo': """
+map 33,17
+III
+IIIIIII
+IWWWIIW
+IWWWIIW
+ IIIIII
+end
+map 42,17
+    III
+IIIIIII
+WIIWWWI
+WIIWWWI
+WWWWWWI
+end
+""",
     'yamagata-tawarappi': """
 map 31,28
  kk
