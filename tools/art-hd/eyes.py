@@ -93,6 +93,34 @@ WWWWWW
 WWWWWW
 end
 """,
+    'saitama-negi-boya': """
+map 31,31
+II
+WI
+II
+II
+end
+map 36,30
+II
+WI
+II
+II
+end
+""",
+    'saitama-negi-lancer': """
+map 32,26
+IIII
+IWgI
+IggI
+ II
+end
+map 38,26
+III
+WgI
+ggI
+II
+end
+""",
     'gunma-kinuhane-hime': """
 map 33,21
 WG
