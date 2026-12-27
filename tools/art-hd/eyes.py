@@ -10,7 +10,7 @@
 from PIL import Image
 
 KEY = {'I': 'ink', 'W': 'white', 'Y': 'yellow', 'G': 'gold', 'R': 'red', 'e': 'berry', 'B': 'blush',
-       'S': 'sprout', 'g': 'green', 'L': 'leaf', 'C': 'ice', 'c': 'cloud', 'b': 'blue', 'k': 'bark', 'O': 'ochre', 'A': 'apricot'}
+       'S': 'sprout', 'g': 'green', 'L': 'leaf', 'C': 'ice', 'c': 'cloud', 'b': 'blue', 'k': 'bark', 'O': 'ochre', 'A': 'apricot', 's': 'sky'}
 
 EYES = {
     # ヒメマッス：黒目が まわりの 線と つながって 黒い かたまりに なっていた → 下半分を 赤く
@@ -58,6 +58,32 @@ WIWI
 end
 """,
     # ミヤギガキング：真珠色の 目が 白っぽく とけて 見えなかった → 白目と 黒目を はっきり
+    'fukushima-hakutou-oh': """
+map 25,20
+kkWWWWWWWWWkk
+WkkWWWWWWWkkW
+WWkkkWWWkkkWW
+WkssIkWkIsskW
+WkssIkWkIsskW
+WWkkkWWWkkkWW
+WWWWWkkkWWWWW
+end
+""",
+    'fukushima-tomoshibin': """
+map 25,32
+kkkkk
+Wkbbk
+ Wkk
+end
+map 33,31
+WWWWWWW
+Wkkkkk
+WkbbkWW
+WWkkWWW
+WWWWWW
+WWWWWW
+end
+""",
     'yamagata-tawarappi': """
 map 31,28
  kk
