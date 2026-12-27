@@ -288,6 +288,10 @@ def opts(key):
 PIX_OPTS = {
     'akita-hagoromo-udon': dict(dark_lum=60),  # 淡いクリーム色で 輪郭が 消えないように
     'miyagi-matsukojima': dict(max_colors=12),  # ふちの色が 増えて 15色を こえる ため
+    # 茎・足の あいだの 白い すきまを ぬく
+    'yamagata-sakuranboy': dict(hole_min=40),
+    'yamagata-double-cherry': dict(hole_min=40),
+    'yamagata-ryuo-koma': dict(hole_min=40),
 }
 # ChatGPT の ドット絵は 赤が あざやかなので brick（くすんだ赤）に しない。キャラごとに 使わない 色を 足す。
 PIX_EX_ALL = ('brick',)
@@ -299,6 +303,8 @@ PIX_EX = {
     'miyagi-zundagon': ('tan', 'sand', 'bark'),
     'akita-kiritanpo-nabe': ('slate', 'forest'),  # 土鍋の 茶色が くすんだ 緑っぽく ならない ように
     'akita-magewappan': ('yellow', 'gold', 'cream', 'sand', 'orange'),  # 曲げわっぱの 木の色が 黄色に ならない ように
+    'yamagata-sasabunen': ('yellow', 'gold', 'ochre', 'orange', 'amber', 'tan', 'sand'),  # 笹の 黄緑が 黄色に ならない ように
+    'yamagata-imoni-nabe': ('bark', 'brown', 'forest', 'green', 'teal', 'navy', 'indigo', 'blue'),  # 黒い 鍋が 茶色に ならない ように
 }
 DEFAULT_EX = ('skinLight', 'skinMid', 'skinDark', 'hairBlond', 'hairBrown', 'hairBlack', 'denim', 'night')
 
