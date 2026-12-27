@@ -310,6 +310,9 @@ PIX_EX = {
     'yamagata-imoni-nabe': ('bark', 'brown', 'forest', 'green', 'teal', 'navy', 'indigo', 'blue'),  # 黒い 鍋が 茶色に ならない ように
     'yamagata-sendobune': ('vermilion', 'red'),  # 木の 舟が 赤く ならない ように
     'yamagata-namikigura': ('ochre',),  # 松の 葉が 黄土色に ならない ように
+    'ibaraki-natton': ('red', 'vermilion', 'berry'),  # 納豆の 茶色が 赤く ならない ように
+    'ibaraki-renkonta': ('orange', 'apricot'),  # れんこんの 穴が オレンジに ならない ように
+    'ibaraki-hobikin': ('mint', 'aqua'),  # 帆の 水色が ミント色に ならない ように
 }
 DEFAULT_EX = ('skinLight', 'skinMid', 'skinDark', 'hairBlond', 'hairBrown', 'hairBlack', 'denim', 'night')
 
