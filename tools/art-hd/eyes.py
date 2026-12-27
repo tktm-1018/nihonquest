@@ -57,6 +57,23 @@ WIWI
 WIWI
 end
 """,
+    # ミヤギガキング：真珠色の 目が 白っぽく とけて 見えなかった → 白目と 黒目を はっきり
+    'miyagi-miyagi-gaking': """
+map 25,26
+ kkkk
+kWWIIk
+kWWIWk
+kWWIIk
+ kkkk
+end
+map 35,26
+ kkkk
+kWWIIk
+kWWIWk
+kWWIIk
+ kkkk
+end
+""",
 }
 
 
