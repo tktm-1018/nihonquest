@@ -10,7 +10,7 @@
 from PIL import Image
 
 KEY = {'I': 'ink', 'W': 'white', 'Y': 'yellow', 'G': 'gold', 'R': 'red', 'e': 'berry', 'B': 'blush',
-       'S': 'sprout', 'g': 'green', 'L': 'leaf', 'C': 'ice', 'c': 'cloud', 'b': 'blue', 'k': 'bark'}
+       'S': 'sprout', 'g': 'green', 'L': 'leaf', 'C': 'ice', 'c': 'cloud', 'b': 'blue', 'k': 'bark', 'O': 'ochre', 'A': 'apricot'}
 
 EYES = {
     # ヒメマッス：黒目が まわりの 線と つながって 黒い かたまりに なっていた → 下半分を 赤く
@@ -72,6 +72,27 @@ kWWIIk
 kWWIWk
 kWWIIk
  kkkk
+end
+""",
+    # マゲワッパン：輪っかの 目が にじんで 読めなかった → 黄土色の 輪と こげ茶の 黒目
+    'akita-magewappan': """
+map 21,38
+AAAAAAA
+AAOOOAA
+AOWkkOA
+AOkkkOA
+AOkkkOA
+AAOOOAA
+AAAAAAA
+end
+map 34,38
+AAAAAAA
+AAOOOAA
+AOWkkOA
+AOkkkOA
+AOkkkOA
+AAOOOAA
+AAAAAAA
 end
 """,
 }

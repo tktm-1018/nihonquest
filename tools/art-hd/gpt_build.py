@@ -286,6 +286,7 @@ def opts(key):
     return o
 # ドット絵として 描き直して もらった 元画像 用の 変換オプション（キャラごと）
 PIX_OPTS = {
+    'akita-hagoromo-udon': dict(dark_lum=60),  # 淡いクリーム色で 輪郭が 消えないように
     'miyagi-matsukojima': dict(max_colors=12),  # ふちの色が 増えて 15色を こえる ため
 }
 # ChatGPT の ドット絵は 赤が あざやかなので brick（くすんだ赤）に しない。キャラごとに 使わない 色を 足す。
@@ -296,6 +297,8 @@ PIX_EX = {
     'iwate-wakame-ryu': ('gold', 'ochre', 'orange', 'amber', 'tan', 'sand'),
     'miyagi-zundamaru': ('ochre', 'orange', 'amber', 'tan', 'sand', 'apricot'),  # ずんだの 黄緑が オレンジに ならない ように
     'miyagi-zundagon': ('tan', 'sand', 'bark'),
+    'akita-kiritanpo-nabe': ('slate', 'forest'),  # 土鍋の 茶色が くすんだ 緑っぽく ならない ように
+    'akita-magewappan': ('yellow', 'gold', 'cream', 'sand', 'orange'),  # 曲げわっぱの 木の色が 黄色に ならない ように
 }
 DEFAULT_EX = ('skinLight', 'skinMid', 'skinDark', 'hairBlond', 'hairBrown', 'hairBlack', 'denim', 'night')
 
