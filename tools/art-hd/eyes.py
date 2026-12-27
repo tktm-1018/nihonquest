@@ -93,6 +93,16 @@ WWWWWW
 WWWWWW
 end
 """,
+    'gunma-kinuhane-hime': """
+map 33,21
+WG
+GG
+end
+map 41,21
+WG
+GG
+end
+""",
     'tochigi-go-bellmoo': """
 map 33,17
 III

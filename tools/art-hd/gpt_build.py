@@ -161,7 +161,7 @@ D.update({
     'gunma-mayumaru': ('mayumaru', 64, ()),
     'gunma-kinuhane-hime': ('kinuhane-hime', 64, ()),
     'gunma-kyabezukin': ('kyabezukin', 64, ('yellow','gold','ochre','cream')),
-    'gunma-kyabe-yoroi': ('kyabe-yoroi', 64, ('yellow','gold','ochre','cream','orange','amber','apricot','tan','sand','brown')),
+    'gunma-kyabe-yoroi': ('kyabe-yoroi', 64, ('gold','ochre','amber','apricot','tan','sand','brown')),
     'gunma-midboss-yumomi-daisho': ('midboss-yumomi-daisho', 80, ('yellow',)),
     'gunma-boss-gankake-daruma': ('boss-gankake-daruma', 96, ('yellow',)),
     'gunma-boss-gankake-daruma.p0': ('boss-gankake-daruma.p0', 96, ('yellow','brick','berry','vermilion')),
@@ -294,7 +294,9 @@ PIX_OPTS = {
     'yamagata-ryuo-koma': dict(hole_min=40),
     'yamagata-yonezawa-ogyu': dict(dark_chroma=25),
     'fukushima-akatsuki-momo': dict(max_colors=12),
-    'ibaraki-aozora-hime': dict(skin=True),  # 人の 顔の 肌色を のこす  # 紺の マントが 黒に ならない ように
+    'ibaraki-aozora-hime': dict(skin=True),  # 人の 顔の 肌色を のこす
+    'gunma-mayumaru': dict(skin=True),
+    'gunma-kinuhane-hime': dict(skin=True),
 }
 # ChatGPT の ドット絵は 赤が あざやかなので brick（くすんだ赤）に しない。キャラごとに 使わない 色を 足す。
 PIX_EX_ALL = ('brick',)
@@ -312,7 +314,8 @@ PIX_EX = {
     'yamagata-namikigura': ('ochre',),  # 松の 葉が 黄土色に ならない ように
     'ibaraki-natton': ('red', 'vermilion', 'berry'),  # 納豆の 茶色が 赤く ならない ように
     'ibaraki-renkonta': ('orange', 'apricot'),  # れんこんの 穴が オレンジに ならない ように
-    'ibaraki-hobikin': ('mint', 'aqua'),  # 帆の 水色が ミント色に ならない ように
+    'ibaraki-hobikin': ('mint', 'aqua'),
+    'gunma-purukon': ('tan', 'sand', 'brown', 'beige', 'cream'),  # こんにゃくを 灰色に  # 帆の 水色が ミント色に ならない ように
 }
 DEFAULT_EX = ('skinLight', 'skinMid', 'skinDark', 'hairBlond', 'hairBrown', 'hairBlack', 'denim', 'night')
 
