@@ -58,6 +58,20 @@ WIWI
 end
 """,
     # ミヤギガキング：真珠色の 目が 白っぽく とけて 見えなかった → 白目と 黒目を はっきり
+    'yamagata-tawarappi': """
+map 31,28
+ kk
+kWkk
+kkkk
+ kk
+end
+map 39,28
+ kk
+kWkk
+kkkk
+ kk
+end
+""",
     'miyagi-miyagi-gaking': """
 map 25,26
  kkkk

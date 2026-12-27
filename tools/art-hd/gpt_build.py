@@ -292,6 +292,7 @@ PIX_OPTS = {
     'yamagata-sakuranboy': dict(hole_min=40),
     'yamagata-double-cherry': dict(hole_min=40),
     'yamagata-ryuo-koma': dict(hole_min=40),
+    'yamagata-yonezawa-ogyu': dict(dark_chroma=25),  # 紺の マントが 黒に ならない ように
 }
 # ChatGPT の ドット絵は 赤が あざやかなので brick（くすんだ赤）に しない。キャラごとに 使わない 色を 足す。
 PIX_EX_ALL = ('brick',)
@@ -305,6 +306,8 @@ PIX_EX = {
     'akita-magewappan': ('yellow', 'gold', 'cream', 'sand', 'orange'),  # 曲げわっぱの 木の色が 黄色に ならない ように
     'yamagata-sasabunen': ('yellow', 'gold', 'ochre', 'orange', 'amber', 'tan', 'sand'),  # 笹の 黄緑が 黄色に ならない ように
     'yamagata-imoni-nabe': ('bark', 'brown', 'forest', 'green', 'teal', 'navy', 'indigo', 'blue'),  # 黒い 鍋が 茶色に ならない ように
+    'yamagata-sendobune': ('vermilion', 'red'),  # 木の 舟が 赤く ならない ように
+    'yamagata-namikigura': ('ochre',),  # 松の 葉が 黄土色に ならない ように
 }
 DEFAULT_EX = ('skinLight', 'skinMid', 'skinDark', 'hairBlond', 'hairBrown', 'hairBlack', 'denim', 'night')
 
